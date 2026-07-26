@@ -60,7 +60,7 @@ jobs:
           if-no-files-found: error
 
   ios-release:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 35
     defaults:
       run:

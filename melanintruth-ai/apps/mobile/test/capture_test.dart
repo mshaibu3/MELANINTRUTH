@@ -31,12 +31,15 @@ Uint8List _jpegSof(int width, int height) {
 }
 
 void main() {
-  test('professional source defaults to the rear lens for calibrated capture', () {
-    final source = ProfessionalCameraCaptureSource(
-      cameraLoader: () async => const <CameraDescription>[],
-    );
-    expect(source.activeLens, CameraLensDirection.back);
-  });
+  test(
+    'professional source defaults to the rear lens for calibrated capture',
+    () {
+      final source = ProfessionalCameraCaptureSource(
+        cameraLoader: () async => const <CameraDescription>[],
+      );
+      expect(source.activeLens, CameraLensDirection.back);
+    },
+  );
 
   test('parses PNG dimensions and identifies 4K metadata', () {
     final dimensions = parseImageDimensions(_pngHeader(3840, 2160));

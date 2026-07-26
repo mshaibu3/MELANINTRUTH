@@ -12,14 +12,9 @@ void main() {
   try {
     final captureSource = ProfessionalCameraCaptureSource();
     final gateway = MobileEnvironment.fromCompileTime().createGateway(
-          captureSource: captureSource,
-        );
-    runApp(
-      MelaninTruthApp(
-        gateway: gateway,
-        captureSource: captureSource,
-      ),
+      captureSource: captureSource,
     );
+    runApp(MelaninTruthApp(gateway: gateway, captureSource: captureSource));
   } on ConfigurationException catch (error) {
     runApp(_ConfigurationFailureApp(message: error.message));
   }

@@ -60,14 +60,14 @@ class CaptureMetadata {
       _shortSide(width, height) >= professionalCaptureMinimumHeight;
 
   Map<String, Object> toJson() => {
-        'width': width,
-        'height': height,
-        'camera_name': cameraName,
-        'lens_direction': lensDirection,
-        'resolution_preset': resolutionPreset,
-        'captured_at': capturedAt.toUtc().toIso8601String(),
-        'is_at_least_4k': isAtLeast4K,
-      };
+    'width': width,
+    'height': height,
+    'camera_name': cameraName,
+    'lens_direction': lensDirection,
+    'resolution_preset': resolutionPreset,
+    'captured_at': capturedAt.toUtc().toIso8601String(),
+    'is_at_least_4k': isAtLeast4K,
+  };
 }
 
 abstract interface class CaptureSource {
@@ -83,8 +83,8 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     this.preferredLens = CameraLensDirection.back,
     this.require4k = true,
     CameraDeviceLoader? cameraLoader,
-  })  : _cameraLoader = cameraLoader ?? availableCameras,
-        _activeLens = preferredLens;
+  }) : _cameraLoader = cameraLoader ?? availableCameras,
+       _activeLens = preferredLens;
 
   final CameraLensDirection preferredLens;
   final bool require4k;
@@ -136,9 +136,7 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
   Future<void> switchLens() async {
     final cameras = await _cameraLoader();
     if (cameras.length < 2) {
-      throw const CaptureException(
-        'This device exposes only one camera lens.',
-      );
+      throw const CaptureException('This device exposes only one camera lens.');
     }
     final current = _controller?.description.lensDirection ?? _activeLens;
     final next = cameras.firstWhere(
@@ -235,7 +233,9 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     final lower = name.toLowerCase();
     if (lower.endsWith('.png')) return 'image/png';
     if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-    throw const CaptureException('Only JPEG and PNG camera captures are supported.');
+    throw const CaptureException(
+      'Only JPEG and PNG camera captures are supported.',
+    );
   }
 
   String _cameraExceptionMessage(CameraException error) {
@@ -286,7 +286,8 @@ ImageDimensions? parseImageDimensions(Uint8List bytes) {
     }
     final length = (bytes[offset] << 8) | bytes[offset + 1];
     if (length < 2 || offset + length > bytes.length) return null;
-    final isSof = (marker >= 0xc0 && marker <= 0xc3) ||
+    final isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
         (marker >= 0xc5 && marker <= 0xc7) ||
         (marker >= 0xc9 && marker <= 0xcb) ||
         (marker >= 0xcd && marker <= 0xcf);
@@ -325,7 +326,7 @@ int _shortSide(int first, int second) => first < second ? first : second;
 
 class ImagePickerCaptureSource implements CaptureSource {
   ImagePickerCaptureSource({ImagePicker? picker})
-      : _picker = picker ?? ImagePicker();
+    : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;
 
@@ -342,9 +343,12 @@ class ImagePickerCaptureSource implements CaptureSource {
       );
     }
     final bytes = await selected.readAsBytes();
-    if (bytes.isEmpty) throw const CaptureException('The camera returned an empty image.');
+    if (bytes.isEmpty)
+      throw const CaptureException('The camera returned an empty image.');
     if (bytes.lengthInBytes > maxCaptureBytes) {
-      throw const CaptureException('The captured image exceeds the secure 25 MB upload limit.');
+      throw const CaptureException(
+        'The captured image exceeds the secure 25 MB upload limit.',
+      );
     }
     return CapturedImage(
       bytes: bytes,
@@ -358,7 +362,9 @@ class ImagePickerCaptureSource implements CaptureSource {
     final lower = name.toLowerCase();
     if (lower.endsWith('.png')) return 'image/png';
     if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-    throw const CaptureException('Only JPEG and PNG camera captures are supported.');
+    throw const CaptureException(
+      'Only JPEG and PNG camera captures are supported.',
+    );
   }
 }
 
@@ -380,8 +386,8 @@ class PreviewCaptureSource implements CaptureSource {
 
   @override
   Future<CapturedImage> capture() async => CapturedImage(
-        bytes: Uint8List.fromList(<int>[0xff, 0xd8, 0xff, 0xd9]),
-        contentType: 'image/jpeg',
-        fileName: 'preview.jpg',
-      );
+    bytes: Uint8List.fromList(<int>[0xff, 0xd8, 0xff, 0xd9]),
+    contentType: 'image/jpeg',
+    fileName: 'preview.jpg',
+  );
 }

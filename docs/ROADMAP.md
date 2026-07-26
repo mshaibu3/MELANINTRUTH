@@ -75,3 +75,27 @@ Phase 7 delivered:
 ## Phase 7 release boundary
 
 Phase 7 accepts the repository's release-candidate controls. It does not claim that MELANINTRUTH has been signed, submitted, approved, or released through the Apple App Store or Google Play. Store release remains blocked until production signing credentials are configured in the protected environment, an authorised release approval is recorded, environment-specific production endpoints and store assets are finalised, and the required physical-device evidence is completed and approved.
+
+## Phase 8 — professional native camera capture
+
+Phase 8 replaces picker-only production capture with a professional native mobile
+camera experience while retaining every consent, privacy, and no-beautification
+control:
+
+* use the Flutter `camera` controller and an in-app native live preview;
+* default to the rear camera and allow an explicit front/rear lens switch;
+* request the device's highest supported capture resolution;
+* validate the dimensions encoded in the captured JPEG or PNG and require at
+  least 3840×2160 pixels, in either orientation;
+* accept captures up to 25 MB, compute SHA-256 locally, and transmit the
+  original image bytes without a beauty filter or identity-changing transform;
+* attach capture dimensions, camera, lens, preset, timestamp, and 4K status to
+  the governed upload record;
+* enforce the same professional-capture metadata at the API boundary;
+* show safe, actionable errors for permission denial, cancellation, unsupported
+  files, unreadable dimensions, insufficient resolution, and unavailable
+  cameras.
+
+The maximum-resolution request is device-dependent. Phase 8 does not claim that
+every phone sensor can produce 4K still images; unsupported devices fail closed
+with clear guidance instead of upscaling or fabricating image detail.

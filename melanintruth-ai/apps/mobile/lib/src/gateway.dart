@@ -26,6 +26,7 @@ abstract interface class MelaninTruthGateway {
   Future<AnalysisResult> analyse({
     required AuthSession session,
     required CaptureAssessment assessment,
+    CapturedImage? capturedImage,
   });
 
   Future<String> requestDataExport({required AuthSession session});
@@ -96,6 +97,7 @@ class LocalPreviewGateway implements MelaninTruthGateway {
   Future<AnalysisResult> analyse({
     required AuthSession session,
     required CaptureAssessment assessment,
+    CapturedImage? capturedImage,
   }) async {
     if (!assessment.isAcceptable) {
       throw const GatewayException('Retake the capture before analysis.');
@@ -178,7 +180,7 @@ class HttpMelaninTruthGateway implements MelaninTruthGateway {
     TelemetrySink? telemetry,
   })  : baseUrl = baseUrl.replaceFirst(RegExp(r'/$'), ''),
         _client = client ?? http.Client(),
-        _captureSource = captureSource ?? ImagePickerCaptureSource(),
+        _captureSource = captureSource ?? ProfessionalCameraCaptureSource(),
         _sessionStore = sessionStore ?? SecureSessionStore(),
         _uploadRetryPolicy = uploadRetryPolicy ?? RetryPolicy(),
         _telemetry = telemetry ?? const NoopTelemetrySink() {
@@ -362,6 +364,7 @@ class HttpMelaninTruthGateway implements MelaninTruthGateway {
   Future<AnalysisResult> analyse({
     required AuthSession session,
     required CaptureAssessment assessment,
+    CapturedImage? capturedImage,
   }) async {
     if (!assessment.isAcceptable) {
       throw const GatewayException('Retake the capture before analysis.');
@@ -372,11 +375,12 @@ class HttpMelaninTruthGateway implements MelaninTruthGateway {
         'stage': 'native_camera',
       }),
     );
-    final capture = await _captureSource.capture();
+    final capture = capturedImage ?? await _captureSource.capture();
     final metadata = {
       'content_type': capture.contentType,
       'size_bytes': capture.sizeBytes,
       'checksum_sha256': capture.checksumSha256,
+      if (capture.metadata != null) ...capture.metadata!.toJson(),
     };
 
     Future<_UploadTicket> requestUploadTicket() async {

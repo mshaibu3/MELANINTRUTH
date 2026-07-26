@@ -13,6 +13,20 @@ enum MobileStage {
 
 enum CaptureQuality { unknown, acceptable, tooDark, tooBright, unstable }
 
+class CaptureSnapshot {
+  const CaptureSnapshot({
+    required this.width,
+    required this.height,
+    required this.sizeBytes,
+    required this.is4k,
+  });
+
+  final int? width;
+  final int? height;
+  final int sizeBytes;
+  final bool is4k;
+}
+
 class AuthSession {
   const AuthSession({
     required this.accessToken,
@@ -87,6 +101,7 @@ class MobileState {
     this.brightness = 0.55,
     this.stability = 0.90,
     this.assessment,
+    this.captureSnapshot,
     this.result,
     this.loading = false,
     this.notice,
@@ -101,6 +116,7 @@ class MobileState {
   final double brightness;
   final double stability;
   final CaptureAssessment? assessment;
+  final CaptureSnapshot? captureSnapshot;
   final AnalysisResult? result;
   final bool loading;
   final String? notice;
@@ -118,6 +134,7 @@ class MobileState {
     double? brightness,
     double? stability,
     CaptureAssessment? assessment,
+    CaptureSnapshot? captureSnapshot,
     AnalysisResult? result,
     bool? loading,
     String? notice,
@@ -139,6 +156,9 @@ class MobileState {
       brightness: brightness ?? this.brightness,
       stability: stability ?? this.stability,
       assessment: clearAssessment ? null : (assessment ?? this.assessment),
+      captureSnapshot: clearAssessment
+          ? null
+          : (captureSnapshot ?? this.captureSnapshot),
       result: clearResult ? null : (result ?? this.result),
       loading: loading ?? this.loading,
       notice: clearNotice ? null : (notice ?? this.notice),

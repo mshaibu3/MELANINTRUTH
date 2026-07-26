@@ -372,6 +372,30 @@
       },
       "UploadCompleteRequest": {
         "properties": {
+          "camera_name": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Name"
+          },
+          "captured_at": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captured At"
+          },
           "checksum_sha256": {
             "maxLength": 64,
             "minLength": 64,
@@ -385,15 +409,63 @@
             "title": "Content Type",
             "type": "string"
           },
+          "height": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
           "idempotency_key": {
             "maxLength": 256,
             "minLength": 16,
             "title": "Idempotency Key",
             "type": "string"
           },
+          "is_at_least_4k": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is At Least 4K"
+          },
+          "lens_direction": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lens Direction"
+          },
+          "resolution_preset": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Preset"
+          },
           "size_bytes": {
             "exclusiveMinimum": 0.0,
-            "maximum": 10485760.0,
+            "maximum": 26214400.0,
             "title": "Size Bytes",
             "type": "integer"
           },
@@ -402,6 +474,19 @@
             "minLength": 8,
             "title": "Upload Id",
             "type": "string"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
           }
         },
         "required": [
@@ -416,6 +501,30 @@
       },
       "UploadRequest": {
         "properties": {
+          "camera_name": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Name"
+          },
+          "captured_at": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captured At"
+          },
           "checksum_sha256": {
             "maxLength": 64,
             "minLength": 64,
@@ -429,11 +538,72 @@
             "title": "Content Type",
             "type": "string"
           },
+          "height": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "is_at_least_4k": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is At Least 4K"
+          },
+          "lens_direction": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lens Direction"
+          },
+          "resolution_preset": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Preset"
+          },
           "size_bytes": {
             "exclusiveMinimum": 0.0,
-            "maximum": 10485760.0,
+            "maximum": 26214400.0,
             "title": "Size Bytes",
             "type": "integer"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
           }
         },
         "required": [

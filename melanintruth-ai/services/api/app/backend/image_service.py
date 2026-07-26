@@ -13,7 +13,7 @@ from .errors import AuthorizationError, ConflictError, NotFoundError, Validation
 from .repository import InMemoryRepository
 
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/heic"}
-MAX_IMAGE_BYTES = 10_485_760
+MAX_IMAGE_BYTES = 26_214_400
 UPLOAD_TICKET_TTL = timedelta(minutes=5)
 COMPLETED_UPLOAD_REPLAY_TTL = timedelta(hours=1)
 

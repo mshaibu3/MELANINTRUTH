@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'capture.dart';
 import 'gateway.dart';
 
 class ConfigurationException implements Exception {
@@ -27,7 +28,7 @@ class MobileEnvironment {
   final String apiBaseUrl;
   final bool releaseMode;
 
-  MelaninTruthGateway createGateway() {
+  MelaninTruthGateway createGateway({CaptureSource? captureSource}) {
     final baseUrl = apiBaseUrl.trim();
     if (baseUrl.isEmpty) {
       if (releaseMode) {
@@ -50,6 +51,9 @@ class MobileEnvironment {
       );
     }
 
-    return HttpMelaninTruthGateway(baseUrl: baseUrl);
+    return HttpMelaninTruthGateway(
+      baseUrl: baseUrl,
+      captureSource: captureSource,
+    );
   }
 }

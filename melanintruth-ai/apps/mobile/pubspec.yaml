@@ -1,7 +1,7 @@
 name: melanintruth_mobile
 description: Consent-first visible skin appearance analysis for melanin-rich skin.
 publish_to: none
-version: 0.6.0+1
+version: 0.8.0+1
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -13,6 +13,7 @@ dependencies:
   flutter_riverpod: ^2.5.1
   flutter_secure_storage: ^9.2.4
   http: ^1.2.2
+  camera: ^0.11.1+2
   image_picker: ^1.1.2
 
 dev_dependencies:

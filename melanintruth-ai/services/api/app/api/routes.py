@@ -57,7 +57,7 @@ def revoke_consent(id: UUID) -> dict[str,str]: return {"revoked":str(id)}
 @router.post("/images/upload-request")
 def upload_request(payload: ImageUploadRequest, user: User=Depends(current_user)) -> dict[str,str]:
     if payload.content_type not in {"image/jpeg","image/png","image/heic"}: raise HTTPException(400,"unsupported content type")
-    if payload.size_bytes>10_485_760: raise HTTPException(400,"file too large")
+    if payload.size_bytes>26_214_400: raise HTTPException(400,"file too large")
     return {"upload_url":f"signed://uploads/{user.tenant_id}/{payload.checksum_sha256}","storage_key":f"tenant/{user.tenant_id}/pending/{payload.checksum_sha256}"}
 @router.post("/images/upload-complete")
 def upload_complete(payload: ImageUploadRequest, user: User=Depends(current_user), db: Session=Depends(get_session)) -> dict[str,str]:

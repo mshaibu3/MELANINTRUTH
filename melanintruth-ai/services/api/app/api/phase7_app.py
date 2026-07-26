@@ -16,6 +16,31 @@ from app.core.errors import structured_error
 class Phase7ApiApplication(ApiApplication):
     """Release-candidate API behavior with expiring, idempotent upload tickets."""
 
+    @staticmethod
+    def _validate_capture_metadata(payload: dict[str, Any]) -> None:
+        """Reject an explicitly non-professional native capture.
+
+        Legacy integrations may omit metadata, but once a client supplies
+        camera dimensions the API validates the declared 4K boundary too.
+        The ingest pipeline must still verify encoded pixels server-side before
+        production activation; this gate prevents an honest client from being
+        silently downgraded.
+        """
+        width = payload.get("width")
+        height = payload.get("height")
+        declared_4k = payload.get("is_at_least_4k")
+        if declared_4k is False:
+            raise ValidationError("professional capture must be at least 3840x2160")
+        if width is None or height is None:
+            return
+        try:
+            long_side = max(int(width), int(height))
+            short_side = min(int(width), int(height))
+        except (TypeError, ValueError) as exc:
+            raise ValidationError("capture dimensions must be integers") from exc
+        if long_side < 3840 or short_side < 2160:
+            raise ValidationError("professional capture must be at least 3840x2160")
+
     def upload_request(
         self,
         access_token: str,
@@ -23,6 +48,7 @@ class Phase7ApiApplication(ApiApplication):
     ) -> tuple[int, dict[str, Any]]:
         user = self.current_user(access_token)
         try:
+            self._validate_capture_metadata(payload)
             ticket = self.services.images.request_upload(
                 user.id,
                 payload["content_type"],
@@ -48,6 +74,7 @@ class Phase7ApiApplication(ApiApplication):
     ) -> tuple[int, dict[str, Any]]:
         user = self.current_user(access_token)
         try:
+            self._validate_capture_metadata(payload)
             image, created = self.services.images.complete_upload_ticket(
                 user.id,
                 upload_id=payload["upload_id"],

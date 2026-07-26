@@ -44,6 +44,14 @@ void main() {
         bytes: bytes,
         contentType: 'image/jpeg',
         fileName: 'capture.jpg',
+        metadata: CaptureMetadata(
+          width: 3840,
+          height: 2160,
+          cameraName: 'test-camera',
+          lensDirection: 'front',
+          resolutionPreset: 'max',
+          capturedAt: DateTime.utc(2026, 1, 1),
+        ),
       );
       var uploadAttempts = 0;
       final paths = <String>[];
@@ -63,6 +71,9 @@ void main() {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           expect(body['checksum_sha256'], capture.checksumSha256);
           expect(body['size_bytes'], bytes.length);
+          expect(body['width'], 3840);
+          expect(body['height'], 2160);
+          expect(body['is_at_least_4k'], isTrue);
           return http.Response(
             jsonEncode({
               'upload_id': 'upload-1',

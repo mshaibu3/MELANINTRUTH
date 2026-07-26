@@ -1,0 +1,39 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Upload the governed iOS build and approved metadata to App Store Connect"
+  lane :store do
+    required = %w[
+      APP_STORE_CONNECT_KEY_ID
+      APP_STORE_CONNECT_ISSUER_ID
+      APP_STORE_CONNECT_PRIVATE_KEY_BASE64
+      IOS_IPA_PATH
+      IOS_METADATA_PATH
+      IOS_SCREENSHOTS_PATH
+    ]
+    missing = required.select { |name| ENV[name].to_s.empty? }
+    UI.user_error!("Missing protected values: #{missing.join(', ')}") unless missing.empty?
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("APP_STORE_CONNECT_KEY_ID"),
+      issuer_id: ENV.fetch("APP_STORE_CONNECT_ISSUER_ID"),
+      key_content: ENV.fetch("APP_STORE_CONNECT_PRIVATE_KEY_BASE64"),
+      is_key_content_base64: true
+    )
+
+    upload_to_app_store(
+      api_key: api_key,
+      ipa: ENV.fetch("IOS_IPA_PATH"),
+      app_identifier: "com.hakilixlabs.melanintruth",
+      metadata_path: ENV.fetch("IOS_METADATA_PATH"),
+      screenshots_path: ENV.fetch("IOS_SCREENSHOTS_PATH"),
+      skip_binary_upload: true,
+      submit_for_review: ENV.fetch("IOS_SUBMIT_FOR_REVIEW", "false") == "true",
+      automatic_release: ENV.fetch("IOS_AUTOMATIC_RELEASE", "false") == "true",
+      force: true,
+      run_precheck_before_submit: true,
+      precheck_include_in_app_purchases: false,
+      overwrite_screenshots: true
+    )
+  end
+end

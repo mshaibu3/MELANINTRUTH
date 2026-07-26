@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "product_name": "MelaninTruth",
+  "application_id": "com.hakilixlabs.melanintruth",
+  "bundle_id": "com.hakilixlabs.melanintruth",
+  "default_locale": "en-GB",
+  "apple_primary_category": "PHOTO_AND_VIDEO",
+  "google_play_category": "PHOTOGRAPHY",
+  "apple_age_rating": "4+",
+  "google_play_content_rating": "Everyone",
+  "contact_and_policy_urls": {
+    "privacy_policy": "required_at_submission",
+    "support": "required_at_submission"
+  },
+  "scientific_limitation": "This is an estimated visible skin appearance under standardised lighting assumptions, not an exact biological melanin measurement.",
+  "prohibited_claims": [
+    "exact biological melanin measurement",
+    "beautification",
+    "whitening",
+    "lightening",
+    "skin smoothing",
+    "identity alteration",
+    "medical diagnosis"
+  ],
+  "store_screenshot_policy": {
+    "source": "real native application running on a physical or managed device",
+    "generated_mockups_allowed": false,
+    "raw_user_images_allowed": false,
+    "minimum_per_platform": 2
+  }
+}

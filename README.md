@@ -4,6 +4,11 @@
 
 MelaninTruth AI is a production-shaped platform for capturing, analysing, standardising, and explaining visible skin appearance under different lighting conditions without beautifying, whitening, smoothing, reshaping, or altering identity.
 
+Phase 9 adds guarded App Store and Google Play delivery controls. Production
+store actions fail closed unless exact-commit physical-device evidence, four
+independent approvals, genuine native screenshots, published HTTPS policy and
+support URLs, protected signing credentials, and store credentials are present.
+
 A phone RGB image cannot perfectly measure biological melanin. The platform only reports estimated visible skin appearance under standardised lighting assumptions and always includes confidence, uncertainty, quality scores, and limitations.
 
 ## Repository layout

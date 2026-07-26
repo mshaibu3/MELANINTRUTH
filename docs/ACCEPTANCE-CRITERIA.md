@@ -118,3 +118,41 @@ Phase 8 is accepted only when all of the following are true:
 * Unit and gateway tests cover PNG and JPEG dimension parsing, landscape and portrait 4K acceptance, Full HD rejection, rear-camera default, metadata propagation, and the existing governed upload order.
 * `ci`, `api-integration`, `mobile-ci`, and `mobile-native-ci` pass on the same Phase 8 head commit.
 * Physical-device validation remains required for each supported handset family because maximum still-image resolution is determined by the device camera and native driver.
+
+Phase 8 was accepted at merge commit
+`c934297adff688ad468bb5a42ac7be3f76259887`; all five post-merge workflows
+passed.
+
+## Phase 9 guarded store-launch acceptance criteria
+
+Phase 9 implementation is accepted only when:
+
+* `tool/verify_store_launch.py --mode controls` passes in the `store-release`
+  workflow.
+* Android, iOS and store marketing icons are opaque, correctly sized and
+  derived from the approved full-bleed brand master.
+* App Store and Google Play listing copy preserves the scientific limitation,
+  the no-beautification boundary and the non-diagnostic boundary.
+* Store screenshots are required to come from the real native UI and generated
+  mockups or raw user images are prohibited.
+* Production delivery is available only through the protected
+  `mobile-store-production` environment.
+* Submission requires a non-placeholder HTTPS API URL, privacy-policy URL and
+  support URL.
+* Submission requires completed physical-device evidence for the exact commit
+  and version, plus an approval record binding the evidence SHA-256.
+* Scientific-governance, security, privacy and release-manager approvals are
+  named, timestamped and affirmative.
+* Google Play delivery uses the exact signed AAB, approved listing assets and
+  selected track/status.
+* App Store delivery validates and uploads the exact signed IPA and approved
+  listing assets; review submission and automatic release remain explicit.
+* Signing keys, store credentials, evidence archives and approval records are
+  never committed or printed.
+* Existing `ci`, `api-integration`, `mobile-ci`, `mobile-native-ci`,
+  `release-candidate` and `store-release` policy workflows pass on the same
+  Phase 9 commit.
+
+Phase 9 implementation acceptance means `store_delivery_controls_ready`, not
+`submitted` or `released`. Those states require successful protected delivery
+and external store review.

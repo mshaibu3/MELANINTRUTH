@@ -431,10 +431,11 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
     try {
       await source.initialize();
     } on CaptureException catch (error) {
-      if (mounted)
+      if (mounted) {
         ref
             .read(mobileControllerProvider.notifier)
             .setCaptureError(error.message);
+      }
     } finally {
       if (mounted) setState(() => _initializing = false);
     }
@@ -449,10 +450,11 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
       if (!mounted) return;
       ref.read(mobileControllerProvider.notifier).registerCapturedImage(image);
     } on CaptureException catch (error) {
-      if (mounted)
+      if (mounted) {
         ref
             .read(mobileControllerProvider.notifier)
             .setCaptureError(error.message);
+      }
     } finally {
       if (mounted) setState(() => _capturing = false);
     }
@@ -591,7 +593,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(mobileControllerProvider);
     final controller = ref.read(mobileControllerProvider.notifier);
     return _Shell(

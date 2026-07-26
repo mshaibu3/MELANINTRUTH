@@ -278,7 +278,9 @@ ImageDimensions? parseImageDimensions(Uint8List bytes) {
       offset++;
       continue;
     }
-    while (offset < bytes.length && bytes[offset] == 0xff) offset++;
+    while (offset < bytes.length && bytes[offset] == 0xff) {
+      offset++;
+    }
     if (offset >= bytes.length) return null;
     final marker = bytes[offset++];
     if (marker == 0xd9 || marker == 0xda || offset + 1 >= bytes.length) {
@@ -309,7 +311,7 @@ void validateCaptureResolution({
   if (_longSide(width, height) < minimumWidth ||
       _shortSide(width, height) < minimumHeight) {
     throw CaptureException(
-      'This device returned ${width}×$height. A professional capture requires at least $minimumWidth×$minimumHeight.',
+      'This device returned $width×$height. A professional capture requires at least $minimumWidth×$minimumHeight.',
     );
   }
 }
@@ -342,8 +344,9 @@ class ImagePickerCaptureSource implements CaptureSource {
       );
     }
     final bytes = await selected.readAsBytes();
-    if (bytes.isEmpty)
+    if (bytes.isEmpty) {
       throw const CaptureException('The camera returned an empty image.');
+    }
     if (bytes.lengthInBytes > maxCaptureBytes) {
       throw const CaptureException(
         'The captured image exceeds the secure 25 MB upload limit.',

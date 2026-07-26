@@ -1,0 +1,17 @@
+MelaninTruth is a professional mobile camera and colour-science application designed for truthful representation of melanin-rich skin.
+
+Capture with the phone's native camera, receive guidance for lighting and stability, and review an estimated visible skin appearance under standardised lighting assumptions.
+
+MelaninTruth preserves natural pigmentation, texture, scars, pores, vitiligo, hyperpigmentation and identity. It does not apply a beauty filter, whiten or lighten skin, smooth texture, reshape facial features, or claim to measure exact biological melanin.
+
+Every governed analysis includes confidence, uncertainty, capture-quality and lighting-quality information. Low-quality or non-4K professional captures fail safely with clear retake guidance instead of fabricating detail.
+
+Privacy is built in:
+• Explicit consent before image processing
+• Separate cloud-processing consent
+• No model training without optional, explicit opt-in
+• Encrypted transport
+• Data export and deletion controls
+• No sale of personal image data
+
+MelaninTruth provides appearance information, not medical diagnosis. Seek a qualified healthcare professional for medical concerns.

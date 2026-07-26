@@ -10,3 +10,11 @@ build/
 coverage/
 .DS_Store
 *.pyc
+*.p12
+*.mobileprovision
+AuthKey_*.p8
+docs/mobile/store/phase9-release-approval.json
+docs/mobile/store/phase9-physical-device-evidence.json
+docs/mobile/store/screenshots/**/*.png
+docs/mobile/store/screenshots/**/*.jpg
+docs/mobile/store/screenshots/**/*.jpeg

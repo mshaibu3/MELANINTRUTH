@@ -99,3 +99,27 @@ control:
 The maximum-resolution request is device-dependent. Phase 8 does not claim that
 every phone sensor can produce 4K still images; unsupported devices fail closed
 with clear guidance instead of upscaling or fabricating image detail.
+
+Phase 8 was accepted on 2026-07-26 UTC at merge commit
+`c934297adff688ad468bb5a42ac7be3f76259887`. Post-merge `ci`,
+`api-integration`, `mobile-ci`, `mobile-native-ci`, and `release-candidate`
+all passed.
+
+## Phase 9 — guarded store launch
+
+Phase 9 adds the production store-delivery boundary:
+
+* final opaque Android and iOS application icons and Google Play feature art;
+* truthful English (UK) App Store and Google Play listing metadata;
+* a protected `mobile-store-production` environment;
+* exact-commit release approval and physical-device evidence verification;
+* signed Android App Bundle delivery through the Google Play Developer API;
+* signed iOS IPA validation, upload, metadata and screenshot delivery;
+* optional review submission and automatic release only after explicit approval;
+* fail-closed production API, privacy URL, support URL, screenshot, credential,
+  device-evidence and approval requirements.
+
+Phase 9 implementation acceptance means `store_delivery_controls_ready`. Public
+release remains an external state that requires protected credentials, passing
+physical-device evidence, authorised approvals, successful store delivery,
+store review and store approval.

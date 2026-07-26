@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "status": "pending_external_approval",
+  "release_version": "",
+  "build_commit": "",
+  "production_api_base_url": "",
+  "privacy_policy_url": "",
+  "support_url": "",
+  "scientific_governance": {
+    "approved": false,
+    "approver": "",
+    "timestamp_utc": ""
+  },
+  "security": {
+    "approved": false,
+    "approver": "",
+    "timestamp_utc": ""
+  },
+  "privacy": {
+    "approved": false,
+    "approver": "",
+    "timestamp_utc": ""
+  },
+  "release_manager": {
+    "approved": false,
+    "approver": "",
+    "timestamp_utc": ""
+  },
+  "physical_device_evidence_sha256": "",
+  "notes": "Populate outside the repository, approve through the protected mobile-store-production environment, and provide as STORE_RELEASE_APPROVAL_JSON_BASE64."
+}

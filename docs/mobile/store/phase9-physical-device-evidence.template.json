@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "status": "pending_external_execution",
+  "build_commit": "",
+  "release_version": "",
+  "records": [
+    {
+      "platform": "android",
+      "device_profile": "modern-phone",
+      "device_model": "",
+      "os_version": "",
+      "scenarios": {
+        "professional_4k_capture": "pending",
+        "camera_permission_denied": "pending",
+        "camera_permission_recovery": "pending",
+        "offline_upload_recovery": "pending",
+        "consent_withdrawal": "pending",
+        "privacy_export": "pending",
+        "privacy_deletion": "pending",
+        "screen_reader_navigation": "pending",
+        "large_text_layout": "pending",
+        "minimum_tap_targets": "pending"
+      },
+      "tester": "",
+      "timestamp_utc": "",
+      "evidence_uri": ""
+    },
+    {
+      "platform": "android",
+      "device_profile": "minimum-supported-phone",
+      "device_model": "",
+      "os_version": "",
+      "scenarios": {
+        "install_and_launch": "pending",
+        "camera_permission_denied": "pending",
+        "consent_gating": "pending",
+        "privacy_deletion": "pending"
+      },
+      "tester": "",
+      "timestamp_utc": "",
+      "evidence_uri": ""
+    },
+    {
+      "platform": "ios",
+      "device_profile": "modern-iphone",
+      "device_model": "",
+      "os_version": "",
+      "scenarios": {
+        "professional_4k_capture": "pending",
+        "camera_permission_denied": "pending",
+        "camera_permission_recovery": "pending",
+        "offline_upload_recovery": "pending",
+        "consent_withdrawal": "pending",
+        "privacy_export": "pending",
+        "privacy_deletion": "pending",
+        "voiceover_navigation": "pending",
+        "dynamic_type_layout": "pending",
+        "minimum_tap_targets": "pending"
+      },
+      "tester": "",
+      "timestamp_utc": "",
+      "evidence_uri": ""
+    },
+    {
+      "platform": "ios",
+      "device_profile": "minimum-supported-iphone",
+      "device_model": "",
+      "os_version": "",
+      "scenarios": {
+        "install_and_launch": "pending",
+        "camera_permission_denied": "pending",
+        "consent_gating": "pending",
+        "privacy_deletion": "pending"
+      },
+      "tester": "",
+      "timestamp_utc": "",
+      "evidence_uri": ""
+    }
+  ],
+  "notes": "Every scenario must be pass for the exact release commit. Provide the completed file as PHYSICAL_DEVICE_EVIDENCE_JSON_BASE64."
+}

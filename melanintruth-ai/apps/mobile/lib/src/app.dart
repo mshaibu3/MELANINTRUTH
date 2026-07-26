@@ -258,9 +258,8 @@ class _ConsentScreen extends ConsumerWidget {
         const SizedBox(height: 24),
         FilledButton(
           key: const Key('consent_continue'),
-          onPressed: state.requiredConsentGranted
-              ? controller.continueToSignIn
-              : null,
+          onPressed:
+              state.requiredConsentGranted ? controller.continueToSignIn : null,
           child: const Text('Continue to sign in'),
         ),
       ],
@@ -324,9 +323,9 @@ class _SignInScreenState extends ConsumerState<_SignInScreen> {
           onPressed: state.loading
               ? null
               : () => controller.signIn(
-                  _emailController.text,
-                  _passwordController.text,
-                ),
+                    _emailController.text,
+                    _passwordController.text,
+                  ),
           icon: state.loading
               ? const SizedBox.square(
                   dimension: 18,
@@ -620,8 +619,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
         const SizedBox(height: 14),
         FilledButton.icon(
           key: const Key('take_picture'),
-          onPressed:
-              _capturing ||
+          onPressed: _capturing ||
                   (_source is ProfessionalCameraCaptureSource &&
                       !(_source! as ProfessionalCameraCaptureSource)
                           .isInitialized)
@@ -637,8 +635,8 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
             _capturing
                 ? 'Capturing…'
                 : _source is ProfessionalCameraCaptureSource
-                ? 'Take 4K picture'
-                : 'Capture preview image',
+                    ? 'Take 4K picture'
+                    : 'Capture preview image',
           ),
         ),
         if (_source is ProfessionalCameraCaptureSource) ...[
@@ -660,7 +658,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
           Text(
             state.captureSnapshot!.width != null
                 ? 'Captured ${state.captureSnapshot!.width}×${state.captureSnapshot!.height} '
-                      '(${(state.captureSnapshot!.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB)'
+                    '(${(state.captureSnapshot!.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB)'
                 : 'Captured image resolution unavailable',
             textAlign: TextAlign.center,
           ),
@@ -718,12 +716,12 @@ class _QualityScreen extends ConsumerWidget {
   const _QualityScreen();
 
   String _qualityLabel(CaptureQuality quality) => switch (quality) {
-    CaptureQuality.acceptable => 'Acceptable',
-    CaptureQuality.tooDark => 'Too dark',
-    CaptureQuality.tooBright => 'Too bright',
-    CaptureQuality.unstable => 'Unstable',
-    CaptureQuality.unknown => 'Unknown',
-  };
+        CaptureQuality.acceptable => 'Acceptable',
+        CaptureQuality.tooDark => 'Too dark',
+        CaptureQuality.tooBright => 'Too bright',
+        CaptureQuality.unstable => 'Unstable',
+        CaptureQuality.unknown => 'Unknown',
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

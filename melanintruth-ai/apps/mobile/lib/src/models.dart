@@ -156,9 +156,8 @@ class MobileState {
       brightness: brightness ?? this.brightness,
       stability: stability ?? this.stability,
       assessment: clearAssessment ? null : (assessment ?? this.assessment),
-      captureSnapshot: clearAssessment
-          ? null
-          : (captureSnapshot ?? this.captureSnapshot),
+      captureSnapshot:
+          clearAssessment ? null : (captureSnapshot ?? this.captureSnapshot),
       result: clearResult ? null : (result ?? this.result),
       loading: loading ?? this.loading,
       notice: clearNotice ? null : (notice ?? this.notice),

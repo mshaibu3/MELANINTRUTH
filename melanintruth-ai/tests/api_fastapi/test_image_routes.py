@@ -11,7 +11,7 @@ def test_image_upload_redaction_and_cross_user(client):
     grant(client, token, "image_processing")
     invalid = client.post("/images/upload-request", headers=auth_header(token), json={"content_type": "text/plain", "size_bytes": 128, "checksum_sha256": "d" * 64})
     assert invalid.status_code == 422
-    oversized = client.post("/images/upload-request", headers=auth_header(token), json={"content_type": "image/png", "size_bytes": 20_000_000, "checksum_sha256": "d" * 64})
+    oversized = client.post("/images/upload-request", headers=auth_header(token), json={"content_type": "image/png", "size_bytes": 30_000_000, "checksum_sha256": "d" * 64})
     assert oversized.status_code == 422
     image_id = complete_image(client, token, checksum="e" * 64)
     metadata = client.get(f"/images/{image_id}", headers=auth_header(token)).json()

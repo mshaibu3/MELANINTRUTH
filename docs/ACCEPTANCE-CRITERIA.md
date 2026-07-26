@@ -103,3 +103,18 @@ Phase 7 release-candidate controls were accepted on 2026-07-11 UTC for commit `6
   * `release-candidate` run `29165595371`.
 * Phase 7 acceptance means `release_candidate_controls_ready`; it does not mean the application is signed, store-submitted, approved, or publicly released.
 * Store release remains blocked until protected production signing credentials, authorised release approval, production endpoints and store assets, and required physical-device evidence are completed and recorded.
+
+## Phase 8 professional native-camera acceptance criteria
+
+Phase 8 is accepted only when all of the following are true:
+
+* The production mobile flow uses the Flutter `camera` controller and displays a native live camera preview; it does not route the user through a web interface.
+* The rear camera is selected by default and the user can deliberately switch between available rear and front cameras.
+* The controller requests `ResolutionPreset.max`, disables audio, and captures the device's original JPEG or PNG bytes without a beauty filter, whitening, smoothing, upscaling, or identity alteration.
+* Captured dimensions are read from the encoded image, not trusted from UI claims or caller metadata.
+* Professional capture fails closed below 3840×2160 pixels in either orientation, above 25 MB, or when the file is empty, unsupported, corrupt, cancelled, or unavailable.
+* The mobile upload request and completion payloads include width, height, camera name, lens direction, resolution preset, capture timestamp, and verified 4K status.
+* The API accepts the optional professional metadata, rejects explicitly non-4K professional capture, and does not expose internal storage references.
+* Unit and gateway tests cover PNG and JPEG dimension parsing, landscape and portrait 4K acceptance, Full HD rejection, rear-camera default, metadata propagation, and the existing governed upload order.
+* `ci`, `api-integration`, `mobile-ci`, and `mobile-native-ci` pass on the same Phase 8 head commit.
+* Physical-device validation remains required for each supported handset family because maximum still-image resolution is determined by the device camera and native driver.

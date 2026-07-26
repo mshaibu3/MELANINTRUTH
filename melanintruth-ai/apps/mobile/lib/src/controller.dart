@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'capture.dart';
 import 'gateway.dart';
 import 'models.dart';
 
@@ -9,13 +10,19 @@ final gatewayProvider = Provider<MelaninTruthGateway>(
   (ref) => const LocalPreviewGateway(),
 );
 
+final captureSourceProvider = Provider<CaptureSource>(
+  (ref) => const PreviewCaptureSource(),
+);
+
 final mobileControllerProvider =
     NotifierProvider<MobileController, MobileState>(MobileController.new);
 
 class MobileController extends Notifier<MobileState> {
   AuthSession? _session;
+  CapturedImage? _capturedImage;
 
   MelaninTruthGateway get _gateway => ref.read(gatewayProvider);
+  CaptureSource get _captureSource => ref.read(captureSourceProvider);
 
   @override
   MobileState build() {
@@ -124,6 +131,32 @@ class MobileController extends Notifier<MobileState> {
       clearError: true,
       clearNotice: true,
     );
+    _capturedImage = null;
+  }
+
+  void registerCapturedImage(CapturedImage image) {
+    _capturedImage = image;
+    final metadata = image.metadata;
+    state = state.copyWith(
+      captureSnapshot: CaptureSnapshot(
+        width: metadata?.width,
+        height: metadata?.height,
+        sizeBytes: image.sizeBytes,
+        is4k: metadata?.isAtLeast4K ?? false,
+      ),
+      clearError: true,
+      notice: metadata == null
+          ? 'Image captured. Resolution metadata was unavailable.'
+          : 'Captured ${metadata.width}×${metadata.height} image (${(image.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB).',
+    );
+  }
+
+  void setCaptureError(String message) {
+    state = state.copyWith(error: message, loading: false);
+  }
+
+  void clearCaptureError() {
+    state = state.copyWith(clearError: true);
   }
 
   void updateBrightness(double value) {
@@ -135,6 +168,13 @@ class MobileController extends Notifier<MobileState> {
   }
 
   void assessCapture() {
+    if (_captureSource is ProfessionalCameraCaptureSource &&
+        _capturedImage == null) {
+      state = state.copyWith(
+        error: 'Take a professional camera picture before checking quality.',
+      );
+      return;
+    }
     final brightness = state.brightness;
     final stability = state.stability;
 
@@ -155,8 +195,9 @@ class MobileController extends Notifier<MobileState> {
           'Capture conditions are suitable. The production gateway will request camera permission before upload.';
     }
 
-    final lightingQuality =
-        (1 - ((brightness - 0.55).abs() / 0.55)).clamp(0.0, 1.0).toDouble();
+    final lightingQuality = (1 - ((brightness - 0.55).abs() / 0.55))
+        .clamp(0.0, 1.0)
+        .toDouble();
     final captureQuality = math.min(lightingQuality, stability).toDouble();
     final assessment = CaptureAssessment(
       quality: quality,
@@ -175,6 +216,7 @@ class MobileController extends Notifier<MobileState> {
   }
 
   void retakeCapture() {
+    _capturedImage = null;
     state = state.copyWith(
       stage: MobileStage.capture,
       clearAssessment: true,
@@ -194,6 +236,7 @@ class MobileController extends Notifier<MobileState> {
       final result = await _gateway.analyse(
         session: session,
         assessment: assessment,
+        capturedImage: _capturedImage,
       );
       state = state.copyWith(
         loading: false,

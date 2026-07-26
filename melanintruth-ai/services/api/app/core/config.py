@@ -22,7 +22,7 @@ if BaseSettings is object:
         cors_allowed_origins: str = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001")
         object_storage_backend: str = os.getenv("OBJECT_STORAGE_BACKEND", "local")
         local_storage_root: str = os.getenv("LOCAL_STORAGE_ROOT", "/tmp/melanintruth-images")
-        max_image_bytes: int = int(os.getenv("MAX_IMAGE_BYTES", "10485760"))
+        max_image_bytes: int = int(os.getenv("MAX_IMAGE_BYTES", "26214400"))
         enable_cloud_processing: bool = os.getenv("ENABLE_CLOUD_PROCESSING", "true").lower() == "true"
         log_level: str = os.getenv("LOG_LEVEL", "INFO")
 

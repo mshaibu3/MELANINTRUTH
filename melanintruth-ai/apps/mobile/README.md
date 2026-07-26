@@ -29,6 +29,23 @@ flutter test
 python tool/verify_native_config.py
 ```
 
+## Professional camera capture
+
+Production builds use the native `camera` plugin rather than the browser
+preview or a simulated image. The capture screen opens a live camera preview,
+defaults to the rear lens for the highest-quality sensor, and lets the user
+switch between rear and front cameras. It requests the highest supported
+`ResolutionPreset.max` mode, disables audio, captures JPEG/PNG bytes, reads the
+encoded pixel dimensions, and fails closed unless the image is at least
+3840×2160. The client records only safe capture
+metadata (dimensions, camera name, lens direction, preset, timestamp) and a
+SHA-256 checksum; it never logs the image bytes.
+
+4K is device-dependent. A phone that cannot produce a genuine 3840×2160 image
+is rejected with a clear retake/device capability message rather than silently
+downgrading to 1080p. The analysis remains an estimate of visible appearance
+under standardised lighting, not an exact biological melanin measurement.
+
 The `mobile-native-ci` workflow also builds unsigned Android and iOS release artifacts and runs the consent/accessibility smoke test on an Android emulator. Native jobs have explicit time limits, and newer runs cancel older runs for the same branch so an emulator fault cannot occupy a runner indefinitely.
 
 ## Android signing

@@ -52,6 +52,47 @@ def test_upload_ticket_contains_expiry_and_server_idempotency_key():
     assert "storage_ref" not in ticket
 
 
+def test_explicit_non_4k_native_capture_is_rejected():
+    app = Phase7ApiApplication()
+    tokens = bootstrap_user(app, "non-4k@example.com")
+
+    status, body = app.upload_request(
+        tokens["access_token"],
+        {
+            **ticket_payload(),
+            "width": 1920,
+            "height": 1080,
+            "is_at_least_4k": False,
+        },
+    )
+
+    assert status == 422
+    assert body["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_explicit_non_4k_capture_is_rejected_at_completion_too():
+    app = Phase7ApiApplication()
+    tokens = bootstrap_user(app, "non-4k-complete@example.com")
+    payload = ticket_payload()
+    status, ticket = app.upload_request(tokens["access_token"], payload)
+    assert status == 201
+
+    status, body = app.upload_complete(
+        tokens["access_token"],
+        {
+            **payload,
+            "upload_id": ticket["upload_id"],
+            "idempotency_key": ticket["idempotency_key"],
+            "width": 1920,
+            "height": 1080,
+            "is_at_least_4k": False,
+        },
+    )
+
+    assert status == 422
+    assert body["error"]["code"] == "VALIDATION_ERROR"
+
+
 def test_upload_completion_is_idempotent_and_rejects_metadata_drift():
     app = Phase7ApiApplication()
     tokens = bootstrap_user(app, "idempotent@example.com")

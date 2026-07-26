@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'constants.dart';
+import 'capture.dart';
 import 'controller.dart';
 import 'gateway.dart';
 import 'models.dart';
@@ -10,14 +14,19 @@ class MelaninTruthApp extends StatelessWidget {
   const MelaninTruthApp({
     super.key,
     this.gateway = const LocalPreviewGateway(),
+    this.captureSource = const PreviewCaptureSource(),
   });
 
   final MelaninTruthGateway gateway;
+  final CaptureSource captureSource;
 
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
-      overrides: [gatewayProvider.overrideWithValue(gateway)],
+      overrides: [
+        gatewayProvider.overrideWithValue(gateway),
+        captureSourceProvider.overrideWithValue(captureSource),
+      ],
       child: const _AppView(),
     );
   }
@@ -249,8 +258,9 @@ class _ConsentScreen extends ConsumerWidget {
         const SizedBox(height: 24),
         FilledButton(
           key: const Key('consent_continue'),
-          onPressed:
-              state.requiredConsentGranted ? controller.continueToSignIn : null,
+          onPressed: state.requiredConsentGranted
+              ? controller.continueToSignIn
+              : null,
           child: const Text('Continue to sign in'),
         ),
       ],
@@ -314,9 +324,9 @@ class _SignInScreenState extends ConsumerState<_SignInScreen> {
           onPressed: state.loading
               ? null
               : () => controller.signIn(
-                    _emailController.text,
-                    _passwordController.text,
-                  ),
+                  _emailController.text,
+                  _passwordController.text,
+                ),
           icon: state.loading
               ? const SizedBox.square(
                   dimension: 18,
@@ -395,11 +405,196 @@ class _HomeScreen extends ConsumerWidget {
   }
 }
 
-class _CaptureScreen extends ConsumerWidget {
+class _CaptureScreen extends ConsumerStatefulWidget {
   const _CaptureScreen();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CaptureScreen> createState() => _CaptureScreenState();
+}
+
+class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
+  CaptureSource? _source;
+  bool _initializing = false;
+  bool _capturing = false;
+  Offset? _focusPoint;
+
+  @override
+  void initState() {
+    super.initState();
+    _source = ref.read(captureSourceProvider);
+    _initialiseCamera();
+  }
+
+  Future<void> _initialiseCamera() async {
+    final source = _source;
+    if (source is! ProfessionalCameraCaptureSource) return;
+    setState(() => _initializing = true);
+    try {
+      await source.initialize();
+    } on CaptureException catch (error) {
+      if (mounted) {
+        ref
+            .read(mobileControllerProvider.notifier)
+            .setCaptureError(error.message);
+      }
+    } finally {
+      if (mounted) setState(() => _initializing = false);
+    }
+  }
+
+  Future<void> _takePicture() async {
+    final source = _source;
+    if (source == null || _capturing) return;
+    setState(() => _capturing = true);
+    try {
+      final image = await source.capture();
+      if (!mounted) return;
+      ref.read(mobileControllerProvider.notifier).registerCapturedImage(image);
+    } on CaptureException catch (error) {
+      if (mounted) {
+        ref
+            .read(mobileControllerProvider.notifier)
+            .setCaptureError(error.message);
+      }
+    } finally {
+      if (mounted) setState(() => _capturing = false);
+    }
+  }
+
+  Future<void> _switchCamera() async {
+    final source = _source;
+    if (source is! ProfessionalCameraCaptureSource || _capturing) return;
+    setState(() => _initializing = true);
+    try {
+      await source.switchLens();
+      if (mounted) {
+        ref.read(mobileControllerProvider.notifier).clearCaptureError();
+      }
+    } on CaptureException catch (error) {
+      if (mounted) {
+        ref
+            .read(mobileControllerProvider.notifier)
+            .setCaptureError(error.message);
+      }
+    } finally {
+      if (mounted) setState(() => _initializing = false);
+    }
+  }
+
+  Future<void> _focusCamera(
+    TapDownDetails details,
+    BoxConstraints constraints,
+  ) async {
+    final source = _source;
+    if (source is! ProfessionalCameraCaptureSource ||
+        !source.isInitialized ||
+        _capturing) {
+      return;
+    }
+    final point = Offset(
+      details.localPosition.dx / constraints.maxWidth,
+      details.localPosition.dy / constraints.maxHeight,
+    );
+    setState(() => _focusPoint = details.localPosition);
+    try {
+      await source.focusAndMeter(point);
+      if (mounted) {
+        ref.read(mobileControllerProvider.notifier).clearCaptureError();
+      }
+    } on CaptureException catch (error) {
+      if (mounted) {
+        ref
+            .read(mobileControllerProvider.notifier)
+            .setCaptureError(error.message);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    final source = _source;
+    if (source is ProfessionalCameraCaptureSource) {
+      unawaited(source.dispose());
+    }
+    super.dispose();
+  }
+
+  Widget _cameraPreview() {
+    final source = _source;
+    if (source is ProfessionalCameraCaptureSource) {
+      final preview = source.previewWidget;
+      final camera = source.controller;
+      if (preview != null && camera != null && camera.value.aspectRatio > 0) {
+        return AspectRatio(
+          aspectRatio: camera.value.aspectRatio,
+          child: LayoutBuilder(
+            builder: (context, constraints) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) =>
+                  unawaited(_focusCamera(details, constraints)),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: preview,
+                  ),
+                  if (_focusPoint != null)
+                    Positioned(
+                      left: _focusPoint!.dx - 18,
+                      top: _focusPoint!.dy - 18,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.amber, width: 2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const Positioned(
+                    left: 12,
+                    bottom: 10,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Color(0x99000000),
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          'Tap to focus • Flash off',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+      if (_initializing) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return const Center(
+        child: Text(
+          'Camera unavailable. Check permission and try again.',
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+    return const Center(child: Icon(Icons.face_6_outlined, size: 110));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(mobileControllerProvider);
     final controller = ref.read(mobileControllerProvider.notifier);
     return _Shell(
@@ -412,16 +607,71 @@ class _CaptureScreen extends ConsumerWidget {
       ),
       children: [
         Container(
-          height: 220,
+          constraints: const BoxConstraints(minHeight: 260, maxHeight: 460),
           decoration: BoxDecoration(
+            color: Colors.black,
             border: Border.all(
               color: Theme.of(context).colorScheme.outline,
               width: 2,
             ),
             borderRadius: BorderRadius.circular(24),
           ),
-          child: const Center(child: Icon(Icons.face_6_outlined, size: 110)),
+          clipBehavior: Clip.antiAlias,
+          child: _cameraPreview(),
         ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          key: const Key('take_picture'),
+          onPressed:
+              _capturing ||
+                  (_source is ProfessionalCameraCaptureSource &&
+                      !(_source! as ProfessionalCameraCaptureSource)
+                          .isInitialized)
+              ? null
+              : _takePicture,
+          icon: _capturing
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.camera_alt),
+          label: Text(
+            _capturing
+                ? 'Capturing…'
+                : _source is ProfessionalCameraCaptureSource
+                ? 'Take 4K picture'
+                : 'Capture preview image',
+          ),
+        ),
+        if (_source is ProfessionalCameraCaptureSource) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('switch_camera'),
+            onPressed: _initializing || _capturing ? null : _switchCamera,
+            icon: const Icon(Icons.flip_camera_android_outlined),
+            label: Text(
+              (_source! as ProfessionalCameraCaptureSource).activeLens ==
+                      CameraLensDirection.back
+                  ? 'Use front camera'
+                  : 'Use rear camera',
+            ),
+          ),
+        ],
+        if (state.captureSnapshot != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            state.captureSnapshot!.width != null
+                ? 'Captured ${state.captureSnapshot!.width}×${state.captureSnapshot!.height} '
+                      '(${(state.captureSnapshot!.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB)'
+                : 'Captured image resolution unavailable',
+            textAlign: TextAlign.center,
+          ),
+          if (!state.captureSnapshot!.is4k)
+            const Text(
+              'This capture is below the professional 4K threshold.',
+              textAlign: TextAlign.center,
+            ),
+        ],
         const SizedBox(height: 18),
         Text('Capture guidance', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
@@ -435,7 +685,7 @@ class _CaptureScreen extends ConsumerWidget {
         const _StatusPanel(
           icon: Icons.science_outlined,
           message:
-              'The sliders provide capture guidance. Production analysis requests native camera permission and uploads only the selected image bytes.',
+              'The live preview uses the native camera with flash disabled. The app requests the highest supported resolution, verifies the encoded dimensions, and never applies a beauty filter.',
         ),
         const SizedBox(height: 18),
         Text('Lighting level: ${(state.brightness * 100).round()}%'),
@@ -470,12 +720,12 @@ class _QualityScreen extends ConsumerWidget {
   const _QualityScreen();
 
   String _qualityLabel(CaptureQuality quality) => switch (quality) {
-        CaptureQuality.acceptable => 'Acceptable',
-        CaptureQuality.tooDark => 'Too dark',
-        CaptureQuality.tooBright => 'Too bright',
-        CaptureQuality.unstable => 'Unstable',
-        CaptureQuality.unknown => 'Unknown',
-      };
+    CaptureQuality.acceptable => 'Acceptable',
+    CaptureQuality.tooDark => 'Too dark',
+    CaptureQuality.tooBright => 'Too bright',
+    CaptureQuality.unstable => 'Unstable',
+    CaptureQuality.unknown => 'Unknown',
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -518,6 +768,21 @@ class _QualityScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         Text(assessment.guidance, textAlign: TextAlign.center),
+        if (state.captureSnapshot != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            state.captureSnapshot!.width != null
+                ? 'Encoded image: ${state.captureSnapshot!.width}×${state.captureSnapshot!.height}'
+                : 'Encoded image dimensions unavailable',
+            textAlign: TextAlign.center,
+          ),
+          Text(
+            state.captureSnapshot!.is4k
+                ? 'Professional 4K threshold verified.'
+                : 'Professional 4K threshold not verified.',
+            textAlign: TextAlign.center,
+          ),
+        ],
         const SizedBox(height: 22),
         _ScoreRow(label: 'Lighting quality', value: assessment.lightingQuality),
         _ScoreRow(label: 'Capture quality', value: assessment.captureQuality),

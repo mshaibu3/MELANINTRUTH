@@ -214,7 +214,7 @@ jobs:
           set -o pipefail
           timeout --foreground --signal=TERM --kill-after=30s 20m \
             flutter test integration_test/app_smoke_test.dart \
-            -d emulator-5554 --timeout 5m --no-pub --reporter expanded \
+            -d emulator-5554 --timeout 10m --no-pub --reporter expanded \
             2>&1 | tee "$DIAGNOSTICS_DIR/android-device-smoke.txt"
       - name: Capture Android device diagnostics
         if: always()

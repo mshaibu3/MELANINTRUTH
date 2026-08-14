@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:saver_gallery/saver_gallery.dart';
 
@@ -32,23 +31,31 @@ abstract interface class CaptureGallery {
 /// action and writes the captured bytes at maximum quality without applying
 /// colour correction, smoothing, resizing, or any other appearance change.
 class SystemCaptureGallery implements CaptureGallery {
-  SystemCaptureGallery({DeviceInfoPlugin? deviceInfo})
-    : _deviceInfo = deviceInfo ?? DeviceInfoPlugin();
-
-  final DeviceInfoPlugin _deviceInfo;
+  const SystemCaptureGallery();
 
   @override
   Future<SavedCapture> saveOriginal(CapturedImage image) async {
-    await _requirePermission();
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      throw const CaptureSaveException(
+        'Saving captures is available only on Android and iOS.',
+      );
+    }
+    if (Platform.isIOS) {
+      await _requirePermission(Permission.photosAddOnly);
+    }
+
     final fileName = captureGalleryFileName(image);
     try {
-      final result = await SaverGallery.saveImage(
-        image.bytes,
-        quality: 100,
-        fileName: fileName,
-        albumPath: captureAlbumName,
-        skipIfExists: false,
-      );
+      var result = await _writeOriginal(image, fileName);
+
+      // Scoped media storage needs no permission on current Android releases.
+      // A failed first write may be an Android 9-or-earlier device, where the
+      // manifest-limited legacy storage permission is still required.
+      if (!result.isSuccess && Platform.isAndroid) {
+        await _requirePermission(Permission.storage);
+        result = await _writeOriginal(image, fileName);
+      }
+
       if (!result.isSuccess) {
         throw CaptureSaveException(
           result.errorMessage ??
@@ -65,20 +72,18 @@ class SystemCaptureGallery implements CaptureGallery {
     }
   }
 
-  Future<void> _requirePermission() async {
-    PermissionStatus status;
-    if (Platform.isAndroid) {
-      final sdk = (await _deviceInfo.androidInfo).version.sdkInt;
-      if (sdk >= 29) return;
-      status = await Permission.storage.request();
-    } else if (Platform.isIOS) {
-      status = await Permission.photosAddOnly.request();
-    } else {
-      throw const CaptureSaveException(
-        'Saving captures is available only on Android and iOS.',
-      );
-    }
+  Future<SaveResult> _writeOriginal(CapturedImage image, String fileName) {
+    return SaverGallery.saveImage(
+      image.bytes,
+      quality: 100,
+      fileName: fileName,
+      albumPath: captureAlbumName,
+      skipIfExists: false,
+    );
+  }
 
+  Future<void> _requirePermission(Permission permission) async {
+    final status = await permission.request();
     if (status.isGranted || status.isLimited) return;
     if (status.isPermanentlyDenied || status.isRestricted) {
       throw const CaptureSaveException(

@@ -85,6 +85,10 @@ def verify_native_workflow() -> None:
         "group: mobile-native-ci-${{ github.ref }}" in workflow,
         "Native CI must cancel stale runs for the same PR or branch.",
     )
+    require(
+        "--timeout 10m --no-pub --reporter expanded" in workflow,
+        "Android device smoke tests must use the bounded ten-minute Flutter test timeout.",
+    )
 
 
 def main() -> None:

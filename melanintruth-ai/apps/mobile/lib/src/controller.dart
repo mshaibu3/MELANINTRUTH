@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'capture.dart';
 import 'gallery.dart';
 import 'gateway.dart';
+import 'lighting.dart';
 import 'models.dart';
 
 final gatewayProvider = Provider<MelaninTruthGateway>(
@@ -25,6 +26,7 @@ final mobileControllerProvider =
 class MobileController extends Notifier<MobileState> {
   AuthSession? _session;
   CapturedImage? _capturedImage;
+  CameraLightingAssessment? _nativeLighting;
 
   MelaninTruthGateway get _gateway => ref.read(gatewayProvider);
   CaptureSource get _captureSource => ref.read(captureSourceProvider);
@@ -138,6 +140,7 @@ class MobileController extends Notifier<MobileState> {
       clearNotice: true,
     );
     _capturedImage = null;
+    _nativeLighting = null;
   }
 
   void registerCapturedImage(CapturedImage image) {
@@ -202,6 +205,14 @@ class MobileController extends Notifier<MobileState> {
     state = state.copyWith(brightness: value, clearError: true);
   }
 
+  void updateNativeLighting(CameraLightingAssessment assessment) {
+    _nativeLighting = assessment;
+    state = state.copyWith(
+      brightness: assessment.sample.centerLuma.clamp(0.0, 1.0),
+      clearError: true,
+    );
+  }
+
   void updateStability(double value) {
     state = state.copyWith(stability: value, clearError: true);
   }
@@ -219,10 +230,30 @@ class MobileController extends Notifier<MobileState> {
 
     late final CaptureQuality quality;
     late final String guidance;
-    if (brightness < 0.30) {
+    final nativeLighting = _nativeLighting;
+    if (_captureSource is ProfessionalCameraCaptureSource &&
+        nativeLighting != null &&
+        nativeLighting.condition == CameraLightingCondition.measuring) {
+      quality = CaptureQuality.unknown;
+      guidance = 'Wait for the live camera to finish measuring light.';
+    } else if (_captureSource is ProfessionalCameraCaptureSource &&
+        nativeLighting?.condition == CameraLightingCondition.lowLight) {
+      quality = CaptureQuality.tooDark;
+      guidance = nativeLighting!.guidance;
+    } else if (_captureSource is ProfessionalCameraCaptureSource &&
+        nativeLighting?.condition == CameraLightingCondition.backlit) {
+      quality = CaptureQuality.tooDark;
+      guidance = nativeLighting!.guidance;
+    } else if (_captureSource is ProfessionalCameraCaptureSource &&
+        nativeLighting?.condition == CameraLightingCondition.harshLight) {
+      quality = CaptureQuality.tooBright;
+      guidance = nativeLighting!.guidance;
+    } else if (_captureSource is! ProfessionalCameraCaptureSource &&
+        brightness < 0.30) {
       quality = CaptureQuality.tooDark;
       guidance = 'Move toward even indirect light and avoid deep shadow.';
-    } else if (brightness > 0.78) {
+    } else if (_captureSource is! ProfessionalCameraCaptureSource &&
+        brightness > 0.78) {
       quality = CaptureQuality.tooBright;
       guidance = 'Move away from direct light and avoid highlights or glare.';
     } else if (stability < 0.75) {
@@ -234,9 +265,14 @@ class MobileController extends Notifier<MobileState> {
           'Capture conditions are suitable. The production gateway will request camera permission before upload.';
     }
 
-    final lightingQuality = (1 - ((brightness - 0.55).abs() / 0.55))
-        .clamp(0.0, 1.0)
-        .toDouble();
+    final lightingQuality =
+        nativeLighting?.condition == CameraLightingCondition.balanced
+        ? (1 -
+                  nativeLighting!.sample.shadowFraction * 0.50 -
+                  nativeLighting.sample.highlightFraction * 0.80)
+              .clamp(0.0, 1.0)
+              .toDouble()
+        : (1 - ((brightness - 0.55).abs() / 0.55)).clamp(0.0, 1.0).toDouble();
     final captureQuality = math.min(lightingQuality, stability).toDouble();
     final assessment = CaptureAssessment(
       quality: quality,
@@ -256,6 +292,7 @@ class MobileController extends Notifier<MobileState> {
 
   void retakeCapture() {
     _capturedImage = null;
+    _nativeLighting = null;
     state = state.copyWith(
       stage: MobileStage.capture,
       clearAssessment: true,

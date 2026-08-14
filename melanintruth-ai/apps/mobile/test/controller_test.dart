@@ -6,6 +6,7 @@ import 'package:melanintruth_mobile/src/capture.dart';
 import 'package:melanintruth_mobile/src/controller.dart';
 import 'package:melanintruth_mobile/src/gallery.dart';
 import 'package:melanintruth_mobile/src/gateway.dart';
+import 'package:melanintruth_mobile/src/lighting.dart';
 import 'package:melanintruth_mobile/src/models.dart';
 
 class _RestoringGateway extends LocalPreviewGateway {
@@ -86,6 +87,84 @@ void main() {
     expect(state.stage, MobileStage.quality);
     expect(state.assessment?.quality, CaptureQuality.tooDark);
     expect(state.assessment?.isAcceptable, isFalse);
+  });
+
+  test(
+    'accepts naturally deep centre luminance when scene detail is safe',
+    () async {
+      final source = ProfessionalCameraCaptureSource(
+        cameraLoader: () async => const [],
+      );
+      final container = ProviderContainer(
+        overrides: [captureSourceProvider.overrideWithValue(source)],
+      );
+      addTearDown(container.dispose);
+      await _signIn(container);
+
+      final controller = container.read(mobileControllerProvider.notifier);
+      controller.startCapture();
+      controller.registerCapturedImage(
+        CapturedImage(
+          bytes: Uint8List.fromList(const [0xff, 0xd8, 0xff, 0xd9]),
+          contentType: 'image/jpeg',
+          fileName: 'deep-tone.jpg',
+        ),
+      );
+      controller.updateNativeLighting(
+        assessLightingSample(
+          const LightingSample(
+            averageLuma: 0.42,
+            centerLuma: 0.19,
+            shadowFraction: 0.30,
+            highlightFraction: 0.04,
+            contrast: 0.50,
+          ),
+        ),
+      );
+      controller.assessCapture();
+
+      final state = container.read(mobileControllerProvider);
+      expect(state.assessment?.quality, CaptureQuality.acceptable);
+      expect(state.assessment?.brightness, 0.19);
+      expect(state.assessment?.lightingQuality, greaterThan(0.80));
+    },
+  );
+
+  test('rejects strong backlight from native camera evidence', () async {
+    final source = ProfessionalCameraCaptureSource(
+      cameraLoader: () async => const [],
+    );
+    final container = ProviderContainer(
+      overrides: [captureSourceProvider.overrideWithValue(source)],
+    );
+    addTearDown(container.dispose);
+    await _signIn(container);
+
+    final controller = container.read(mobileControllerProvider.notifier);
+    controller.startCapture();
+    controller.registerCapturedImage(
+      CapturedImage(
+        bytes: Uint8List.fromList(const [0xff, 0xd8, 0xff, 0xd9]),
+        contentType: 'image/jpeg',
+        fileName: 'backlit.jpg',
+      ),
+    );
+    controller.updateNativeLighting(
+      assessLightingSample(
+        const LightingSample(
+          averageLuma: 0.65,
+          centerLuma: 0.28,
+          shadowFraction: 0.20,
+          highlightFraction: 0.24,
+          contrast: 0.84,
+        ),
+      ),
+    );
+    controller.assessCapture();
+
+    final state = container.read(mobileControllerProvider);
+    expect(state.assessment?.quality, CaptureQuality.tooDark);
+    expect(state.assessment?.guidance, contains('bright window'));
   });
 
   test('keeps model-improvement consent optional', () async {

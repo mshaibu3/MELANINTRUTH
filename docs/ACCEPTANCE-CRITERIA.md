@@ -156,3 +156,29 @@ Phase 9 implementation is accepted only when:
 Phase 9 implementation acceptance means `store_delivery_controls_ready`, not
 `submitted` or `released`. Those states require successful protected delivery
 and external store review.
+
+## Phase 10 adaptive-lighting acceptance criteria
+
+Phase 10 is accepted only when:
+
+* the production camera measures real native preview frames rather than a
+  manual brightness simulation;
+* centre-weighted luminance, shadow loss and highlight clipping distinguish
+  balanced light, low light, strong backlight and harsh direct light;
+* adaptive exposure is smoothed and recommended only between -0.7 and +0.8 EV;
+  all exposure controls are limited to the native camera range and the product
+  safety range of -1.0 to +1.5 EV;
+* naturally deep centre luminance does not trigger brightening by itself;
+  low-light compensation requires whole-scene shadow loss;
+* tap-to-focus also sets the native exposure point;
+* a manual exposure override is available without applying post-capture pixel
+  transformations;
+* guidance states that darkness and clipped sunlight cannot be reconstructed
+  when the sensor did not record detail;
+* no path infers race or ethnicity, applies whitening, smoothing or a beauty
+  filter, or claims exact biological melanin measurement;
+* unit tests cover balanced, low-light, backlit and clipped-highlight cases;
+* `ci`, `api-integration`, `mobile-ci`, `mobile-native-ci`,
+  `release-candidate` and `store-release` pass on the same commit; and
+* physical iPhone installation is not claimed without a signed build installed
+  from macOS/Xcode onto a provisioned device.

@@ -69,6 +69,29 @@ def verify_release_gateway() -> None:
     require("Release builds require an HTTPS" in environment, "Release HTTPS enforcement is missing.")
 
 
+def verify_adaptive_camera() -> None:
+    capture = (ROOT / "lib/src/capture.dart").read_text()
+    lighting = (ROOT / "lib/src/lighting.dart").read_text()
+    app = (ROOT / "lib/src/app.dart").read_text()
+    require(
+        "ImageFormatGroup.yuv420" in capture and "startImageStream" in capture,
+        "Native luminance streaming is missing from the professional camera.",
+    )
+    require(
+        "setExposurePoint" in capture and "setExposureOffset" in capture,
+        "Native focus/exposure metering is incomplete.",
+    )
+    require("FlashMode.off" in capture, "Professional capture must keep flash disabled.")
+    require(
+        "average < 0.20 && shadow > 0.65" in lighting,
+        "Low-light detection must require whole-scene shadow evidence.",
+    )
+    require(
+        "Adaptive centre-weighted exposure" in app,
+        "Adaptive native exposure controls are missing from the mobile UI.",
+    )
+
+
 def verify_native_workflow() -> None:
     workflow = (ROOT.parents[2] / ".github/workflows/mobile-native-ci.yml").read_text()
     require(
@@ -95,6 +118,7 @@ def main() -> None:
     verify_android()
     verify_ios()
     verify_release_gateway()
+    verify_adaptive_camera()
     verify_native_workflow()
     print("Native release configuration verified.")
 

@@ -55,6 +55,21 @@ other appearance change. Android 10 and later use scoped media storage; Android
 9 and earlier request legacy write permission only when saving. iOS requests
 add-only Photos permission when saving.
 
+## Adaptive low-light and backlight metering
+
+The production camera measures luminance from live native frames and prioritises
+the person inside the centre guide. It identifies low light, strong backlight
+and clipped direct light without inferring race or ethnicity. Bounded,
+smoothed exposure compensation is applied at the phone sensor when adaptive
+exposure is enabled; the user can disable it and use the camera's supported
+manual EV range. Tap-to-focus also sets the exposure point.
+
+This is capture-time metering, not a filter. The app does not brighten,
+recolour, smooth or regenerate the resulting image. A room with insufficient
+light still requires soft neutral illumination, and clipped direct sun still
+requires repositioning because detail the sensor never records cannot be
+recovered responsibly.
+
 The `mobile-native-ci` workflow also builds unsigned Android and iOS release artifacts and runs the consent/accessibility smoke test on an Android emulator. Native jobs have explicit time limits, and newer runs cancel older runs for the same branch so an emulator fault cannot occupy a runner indefinitely.
 
 ## Android signing

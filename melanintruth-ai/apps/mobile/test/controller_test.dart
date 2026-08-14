@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:melanintruth_mobile/src/capture.dart';
 import 'package:melanintruth_mobile/src/controller.dart';
+import 'package:melanintruth_mobile/src/gallery.dart';
 import 'package:melanintruth_mobile/src/gateway.dart';
 import 'package:melanintruth_mobile/src/models.dart';
 
@@ -25,6 +29,16 @@ class _RestoringGateway extends LocalPreviewGateway {
       cloudProcessing: true,
       modelImprovement: false,
     );
+  }
+}
+
+class _RecordingCaptureGallery implements CaptureGallery {
+  int saveCount = 0;
+
+  @override
+  Future<SavedCapture> saveOriginal(CapturedImage image) async {
+    saveCount++;
+    return const SavedCapture(fileName: 'MelaninTruth_test.jpg');
   }
 }
 
@@ -98,5 +112,33 @@ void main() {
     expect(state.signedIn, isFalse);
     expect(state.imageProcessingConsent, isFalse);
     expect(state.cloudProcessingConsent, isFalse);
+  });
+
+  test('saves a captured image only after an explicit request', () async {
+    final gallery = _RecordingCaptureGallery();
+    final container = ProviderContainer(
+      overrides: [captureGalleryProvider.overrideWithValue(gallery)],
+    );
+    addTearDown(container.dispose);
+    await _signIn(container);
+
+    final controller = container.read(mobileControllerProvider.notifier);
+    controller.startCapture();
+    expect(gallery.saveCount, 0);
+    controller.registerCapturedImage(
+      CapturedImage(
+        bytes: Uint8List.fromList(const [0xff, 0xd8, 0xff, 0xd9]),
+        contentType: 'image/jpeg',
+        fileName: 'camera.jpg',
+      ),
+    );
+
+    expect(gallery.saveCount, 0);
+    await controller.saveCapturedImage();
+
+    final state = container.read(mobileControllerProvider);
+    expect(gallery.saveCount, 1);
+    expect(state.captureSaved, isTrue);
+    expect(state.notice, contains('saved to the MelaninTruth album'));
   });
 }

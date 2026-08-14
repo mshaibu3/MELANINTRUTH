@@ -46,6 +46,15 @@ is rejected with a clear retake/device capability message rather than silently
 downgrading to 1080p. The analysis remains an estimate of visible appearance
 under standardised lighting, not an exact biological melanin measurement.
 
+After a successful capture, **Save original to device** writes the
+full-resolution JPEG/PNG at maximum quality into the `MelaninTruth` album in
+Android Pictures or iOS Photos. Saving is an explicit, optional action: the app
+never silently stores a sensitive face image in the public gallery. The saved
+copy receives no whitening, lightening, smoothing, reshaping, colour filter, or
+other appearance change. Android 10 and later use scoped media storage; Android
+9 and earlier request legacy write permission only when saving. iOS requests
+add-only Photos permission when saving.
+
 The `mobile-native-ci` workflow also builds unsigned Android and iOS release artifacts and runs the consent/accessibility smoke test on an Android emulator. Native jobs have explicit time limits, and newer runs cancel older runs for the same branch so an emulator fault cannot occupy a runner indefinitely.
 
 ## Android signing

@@ -104,6 +104,8 @@ class MobileState {
     this.captureSnapshot,
     this.result,
     this.loading = false,
+    this.savingCapture = false,
+    this.captureSaved = false,
     this.notice,
     this.error,
   });
@@ -119,6 +121,8 @@ class MobileState {
   final CaptureSnapshot? captureSnapshot;
   final AnalysisResult? result;
   final bool loading;
+  final bool savingCapture;
+  final bool captureSaved;
   final String? notice;
   final String? error;
 
@@ -137,6 +141,8 @@ class MobileState {
     CaptureSnapshot? captureSnapshot,
     AnalysisResult? result,
     bool? loading,
+    bool? savingCapture,
+    bool? captureSaved,
     String? notice,
     String? error,
     bool clearAssessment = false,
@@ -161,6 +167,10 @@ class MobileState {
           : (captureSnapshot ?? this.captureSnapshot),
       result: clearResult ? null : (result ?? this.result),
       loading: loading ?? this.loading,
+      savingCapture: savingCapture ?? this.savingCapture,
+      captureSaved: clearAssessment
+          ? false
+          : (captureSaved ?? this.captureSaved),
       notice: clearNotice ? null : (notice ?? this.notice),
       error: clearError ? null : (error ?? this.error),
     );

@@ -7,12 +7,31 @@ LightingSample _sample({
   double shadows = 0.10,
   double highlights = 0.05,
   double contrast = 0.45,
+  PersonMeteringRegion? personRegion,
+  double? personLuma,
+  double? personShadows,
+  double? personHighlights,
+  double? personContrast,
 }) => LightingSample(
   averageLuma: average,
   centerLuma: center,
   shadowFraction: shadows,
   highlightFraction: highlights,
   contrast: contrast,
+  personRegion: personRegion,
+  personLuma: personLuma,
+  personShadowFraction: personShadows,
+  personHighlightFraction: personHighlights,
+  personContrast: personContrast,
+);
+
+const _person = PersonMeteringRegion(
+  left: 0.30,
+  top: 0.20,
+  right: 0.62,
+  bottom: 0.72,
+  confidence: 0.92,
+  source: PersonRegionSource.face,
 );
 
 void main() {
@@ -79,5 +98,63 @@ void main() {
 
     expect(result.condition, CameraLightingCondition.balanced);
     expect(result.suggestedExposureEv, 0);
+  });
+
+  test('separates a detailed dark person from a black chair', () {
+    final result = assessLightingSample(
+      _sample(
+        average: 0.44,
+        center: 0.12,
+        shadows: 0.48,
+        highlights: 0.04,
+        personRegion: _person,
+        personLuma: 0.19,
+        personShadows: 0.36,
+        personHighlights: 0.01,
+        personContrast: 0.23,
+      ),
+    );
+
+    expect(result.condition, CameraLightingCondition.balanced);
+    expect(result.sample.personDetected, isTrue);
+    expect(result.guidance, contains('separated from nearby objects'));
+    expect(result.suggestedExposureEv, 0);
+  });
+
+  test('raises exposure only when person-region detail is being lost', () {
+    final result = assessLightingSample(
+      _sample(
+        average: 0.34,
+        center: 0.10,
+        shadows: 0.52,
+        personRegion: _person,
+        personLuma: 0.09,
+        personShadows: 0.82,
+        personHighlights: 0,
+        personContrast: 0.07,
+      ),
+    );
+
+    expect(result.condition, CameraLightingCondition.lowLight);
+    expect(result.guidance, contains('dark objects'));
+    expect(result.suggestedExposureEv, inInclusiveRange(0.25, 0.8));
+  });
+
+  test('detects a bright screen behind a located person', () {
+    final result = assessLightingSample(
+      _sample(
+        average: 0.64,
+        center: 0.25,
+        highlights: 0.24,
+        personRegion: _person,
+        personLuma: 0.24,
+        personShadows: 0.40,
+        personHighlights: 0.01,
+        personContrast: 0.20,
+      ),
+    );
+
+    expect(result.condition, CameraLightingCondition.backlit);
+    expect(result.guidance, contains('bright screen'));
   });
 }

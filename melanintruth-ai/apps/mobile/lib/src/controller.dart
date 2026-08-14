@@ -267,11 +267,19 @@ class MobileController extends Notifier<MobileState> {
 
     final lightingQuality =
         nativeLighting?.condition == CameraLightingCondition.balanced
-        ? (1 -
-                  nativeLighting!.sample.shadowFraction * 0.50 -
-                  nativeLighting.sample.highlightFraction * 0.80)
-              .clamp(0.0, 1.0)
-              .toDouble()
+        ? nativeLighting!.sample.personDetected
+              ? (1 -
+                        nativeLighting.sample.personShadowFraction! * 0.40 -
+                        nativeLighting.sample.personHighlightFraction! * 0.75 +
+                        nativeLighting.sample.personContrast!.clamp(0.0, 0.25) *
+                            0.40)
+                    .clamp(0.0, 1.0)
+                    .toDouble()
+              : (1 -
+                        nativeLighting.sample.shadowFraction * 0.50 -
+                        nativeLighting.sample.highlightFraction * 0.80)
+                    .clamp(0.0, 1.0)
+                    .toDouble()
         : (1 - ((brightness - 0.55).abs() / 0.55)).clamp(0.0, 1.0).toDouble();
     final captureQuality = math.min(lightingQuality, stability).toDouble();
     final assessment = CaptureAssessment(

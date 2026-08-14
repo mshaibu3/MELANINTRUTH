@@ -140,3 +140,20 @@ native-frame luminance measurement and conservative sensor metering:
 Phase 10 cannot claim physical iPhone installation until a registered iPhone
 is installed from macOS/Xcode with protected Apple signing credentials and the
 result is recorded in the physical-device evidence matrix.
+
+## Phase 11 — on-device person-aware metering
+
+Phase 11 separates a detected human region from nearby dark objects before
+metering exposure:
+
+* bundled on-device face detection with pose-landmark fallback;
+* face/head/upper-body regions that are never persisted or uploaded;
+* person-region luminance, shadow, highlight and contrast evidence;
+* automatic native focus/exposure metering on the person;
+* deliberate tap override for multi-person and difficult scenes;
+* rejection of low-confidence furniture-like pose noise; and
+* explicit no-recognition, no-race-inference and no-pixel-transformation rules.
+
+Phase 11 does not claim recovery of colour or detail that the sensor did not
+record. Physical-device evidence across deep skin, dark furniture, bright
+screens, windows, direct sun and low neutral light remains required.

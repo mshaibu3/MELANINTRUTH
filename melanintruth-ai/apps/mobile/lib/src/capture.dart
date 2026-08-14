@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'lighting.dart';
+import 'person_detection.dart';
 
 /// A 4K JPEG can exceed 10 MB. The client and API use the same 25 MB ceiling.
 const maxCaptureBytes = 25 * 1024 * 1024;
@@ -86,14 +88,20 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     this.preferredLens = CameraLensDirection.back,
     this.require4k = true,
     CameraDeviceLoader? cameraLoader,
+    PersonRegionDetector Function()? personDetectorFactory,
   }) : _cameraLoader = cameraLoader ?? availableCameras,
+       _personDetectorFactory =
+           personDetectorFactory ?? OnDevicePersonRegionDetector.new,
        _activeLens = preferredLens;
 
   final CameraLensDirection preferredLens;
   final bool require4k;
   final CameraDeviceLoader _cameraLoader;
+  final PersonRegionDetector Function() _personDetectorFactory;
   CameraLensDirection _activeLens;
   CameraController? _controller;
+  PersonRegionDetector? _personDetector;
+  PersonMeteringRegion? _manualPersonRegion;
   final ValueNotifier<CameraLightingAssessment> lighting = ValueNotifier(
     CameraLightingAssessment.measuring,
   );
@@ -101,6 +109,7 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
   bool _analysingFrame = false;
   DateTime _lastFrameAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _lastExposureAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastPersonMeterAt = DateTime.fromMillisecondsSinceEpoch(0);
   int _streamGeneration = 0;
   double _minExposureOffset = -1;
   double _maxExposureOffset = 1;
@@ -130,7 +139,9 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
       selected,
       ResolutionPreset.max,
       enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.yuv420,
+      imageFormatGroup: Platform.isAndroid
+          ? ImageFormatGroup.nv21
+          : ImageFormatGroup.bgra8888,
     );
     await _controller?.dispose();
     _controller = controller;
@@ -176,6 +187,14 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     final point = Offset(
       normalizedPoint.dx.clamp(0.0, 1.0).toDouble(),
       normalizedPoint.dy.clamp(0.0, 1.0).toDouble(),
+    );
+    _manualPersonRegion = PersonMeteringRegion(
+      left: (point.dx - 0.18).clamp(0.0, 1.0),
+      top: (point.dy - 0.24).clamp(0.0, 1.0),
+      right: (point.dx + 0.18).clamp(0.0, 1.0),
+      bottom: (point.dy + 0.30).clamp(0.0, 1.0),
+      confidence: 1,
+      source: PersonRegionSource.manual,
     );
     var metered = false;
     try {
@@ -226,6 +245,7 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     _streamGeneration++;
     _analysingFrame = false;
     lighting.value = CameraLightingAssessment.measuring;
+    _manualPersonRegion = null;
     if (controller?.value.isStreamingImages ?? false) {
       try {
         await controller?.stopImageStream();
@@ -234,6 +254,9 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
       }
     }
     await controller?.dispose();
+    final detector = _personDetector;
+    _personDetector = null;
+    await detector?.close();
   }
 
   @override
@@ -343,7 +366,7 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
       await controller.startImageStream((image) {
         final now = DateTime.now();
         if (_analysingFrame ||
-            now.difference(_lastFrameAt) < const Duration(milliseconds: 450)) {
+            now.difference(_lastFrameAt) < const Duration(milliseconds: 650)) {
           return;
         }
         _lastFrameAt = now;
@@ -358,12 +381,58 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     if (generation != _streamGeneration) return;
     _analysingFrame = true;
     try {
-      final assessment = assessCameraImage(image);
+      PersonMeteringRegion? personRegion = _manualPersonRegion;
+      final controller = _controller;
+      if (personRegion == null &&
+          controller != null &&
+          controller.value.isInitialized) {
+        try {
+          final detector = _personDetector ??= _personDetectorFactory();
+          personRegion = await detector.detect(
+            image: image,
+            camera: controller.description,
+            deviceOrientation: controller.value.deviceOrientation,
+          );
+        } on Object {
+          // Detection fails closed to manual/centre metering without blocking
+          // the camera or exposing frame data.
+        }
+      }
+      final assessment = assessCameraImage(image, personRegion: personRegion);
       if (generation != _streamGeneration) return;
       lighting.value = assessment;
+      if (_adaptiveExposure && personRegion != null) {
+        await _meterDetectedPerson(personRegion);
+      }
       if (_adaptiveExposure) await _applyAdaptiveExposure(assessment);
     } finally {
       if (generation == _streamGeneration) _analysingFrame = false;
+    }
+  }
+
+  Future<void> _meterDetectedPerson(PersonMeteringRegion region) async {
+    final controller = _controller;
+    final now = DateTime.now();
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        now.difference(_lastPersonMeterAt) <
+            const Duration(milliseconds: 1200)) {
+      return;
+    }
+    _lastPersonMeterAt = now;
+    try {
+      await controller.setExposurePoint(
+        Offset(region.previewCenterX, region.previewCenterY),
+      );
+    } on CameraException {
+      // Exposure compensation and guidance remain available.
+    }
+    try {
+      await controller.setFocusPoint(
+        Offset(region.previewCenterX, region.previewCenterY),
+      );
+    } on CameraException {
+      // Fixed-focus cameras still benefit from person-aware exposure.
     }
   }
 

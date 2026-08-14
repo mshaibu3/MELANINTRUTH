@@ -74,7 +74,7 @@ Phase 6 is accepted only when all of the following are true:
 * Canonical Android and iOS platform projects are committed and use `com.hakilixlabs.melanintruth` as the production identity.
 * Android declares CAMERA and INTERNET permissions, disables application backup, blocks cleartext traffic, enables release shrinking, and contains no release fallback to the debug signing key.
 * Android release signing is read only from an ignored `key.properties` file and no keystore or signing secret is committed.
-* iOS includes a precise camera usage description, blocks arbitrary network loads, declares only exempt encryption, and targets iOS 13.0 or later.
+* iOS includes a precise camera usage description, blocks arbitrary network loads, declares only exempt encryption, and targets iOS 15.5 or later for on-device ML Kit person localization.
 * Release-mode application startup fails closed when `MELANINTRUTH_API_BASE_URL` is absent, malformed, or non-HTTPS; it must never silently enter preview mode.
 * Telemetry accepts only allow-listed coarse lifecycle fields and rejects tokens, signed URLs, checksums, raw bytes, and user identifiers.
 * `tool/verify_native_config.py` passes against the committed native configuration.
@@ -182,3 +182,28 @@ Phase 10 is accepted only when:
   `release-candidate` and `store-release` pass on the same commit; and
 * physical iPhone installation is not claimed without a signed build installed
   from macOS/Xcode onto a provisioned device.
+
+## Phase 11 person-aware-metering acceptance criteria
+
+Phase 11 is accepted only when:
+
+* face detection and pose-landmark fallback run on-device on Android and iOS;
+* the app localizes a person but does not recognize identity or infer race,
+  ethnicity, age, health, emotion, or biological melanin;
+* frame data, face boxes, pose landmarks and person regions are not persisted,
+  logged, uploaded, or used for training;
+* low-confidence pose noise is rejected rather than treating dark object edges
+  as a person;
+* person-region luminance, shadow fraction, highlight fraction and contrast are
+  evaluated separately from the whole scene;
+* naturally deep person luminance never causes brightening without independent
+  evidence that visible detail is being lost;
+* detected-person focus and exposure points remain bounded and a user tap can
+  deliberately override automatic selection;
+* the saved image receives no whitening, lightening, smoothing, recolouring,
+  reshaping or generative replacement;
+* tests cover a detailed dark person beside a black object, lost person-region
+  detail, bright-screen backlight, low-confidence pose noise and rotation;
+* native Android and unsigned iOS builds pass on the same commit; and
+* physical-device results are not claimed until the deep-skin/dark-object test
+  matrix is completed on representative Android and iPhone hardware.

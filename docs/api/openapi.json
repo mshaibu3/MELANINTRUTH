@@ -93,7 +93,6 @@
             "type": "string"
           },
           "details": {
-            "additionalProperties": true,
             "title": "Details",
             "type": "object"
           },
@@ -768,7 +767,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response List Analysis Analysis Jobs Get",
                   "type": "object"
                 }
@@ -804,7 +802,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Create Analysis Analysis Jobs Post",
                   "type": "object"
                 }
@@ -853,7 +850,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Get Analysis Analysis Jobs  Job Id  Get",
                   "type": "object"
                 }
@@ -891,7 +887,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Account Deletion Request Auth Account Deletion Request Post",
                   "type": "object"
                 }
@@ -929,7 +924,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Login Auth Login Post",
                   "type": "object"
                 }
@@ -976,7 +970,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Logout Auth Logout Post",
                   "type": "object"
                 }
@@ -1024,7 +1017,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Refresh Auth Refresh Post",
                   "type": "object"
                 }
@@ -1067,7 +1059,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Register Auth Register Post",
                   "type": "object"
                 }
@@ -1100,7 +1091,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Sessions Auth Sessions Get",
                   "type": "object"
                 }
@@ -1139,7 +1129,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Delete Session Auth Sessions  Session Id  Delete",
                   "type": "object"
                 }
@@ -1177,7 +1166,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response List Consent Consent Get",
                   "type": "object"
                 }
@@ -1213,7 +1201,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Grant Consent Consent Post",
                   "type": "object"
                 }
@@ -1262,7 +1249,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Revoke Consent Consent  Consent Id  Revoke Patch",
                   "type": "object"
                 }
@@ -1300,7 +1286,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Audit Governance Audit Get",
                   "type": "object"
                 }
@@ -1328,7 +1313,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Bias Reports Governance Bias Reports Get",
                   "type": "object"
                 }
@@ -1356,7 +1340,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Dataset Versions Governance Dataset Versions Get",
                   "type": "object"
                 }
@@ -1381,7 +1364,6 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
                 "title": "Payload",
                 "type": "object"
               }
@@ -1394,7 +1376,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Create Dataset Version Governance Dataset Versions Post",
                   "type": "object"
                 }
@@ -1431,7 +1412,6 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
                 "title": "Payload",
                 "type": "object"
               }
@@ -1444,7 +1424,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Create Incident Governance Incidents Post",
                   "type": "object"
                 }
@@ -1482,7 +1461,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Model Versions Governance Model Versions Get",
                   "type": "object"
                 }
@@ -1518,7 +1496,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Create Model Version Governance Model Versions Post",
                   "type": "object"
                 }
@@ -1601,7 +1578,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Upload Complete Images Upload Complete Post",
                   "type": "object"
                 }
@@ -1649,7 +1625,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Upload Request Images Upload Request Post",
                   "type": "object"
                 }
@@ -1698,7 +1673,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Delete Image Images  Image Id  Delete",
                   "type": "object"
                 }
@@ -1745,7 +1719,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Get Image Images  Image Id  Get",
                   "type": "object"
                 }
@@ -1783,7 +1756,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Privacy Delete Privacy Delete Post",
                   "type": "object"
                 }
@@ -1811,7 +1783,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Privacy Export Privacy Export Post",
                   "type": "object"
                 }
@@ -1850,7 +1821,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Get Privacy Export Privacy Export  Request Id  Get",
                   "type": "object"
                 }
@@ -1888,7 +1858,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response List Renders Renders Get",
                   "type": "object"
                 }
@@ -1924,7 +1893,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Create Render Renders Post",
                   "type": "object"
                 }
@@ -1973,7 +1941,6 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
                   "title": "Response Get Render Renders  Render Id  Get",
                   "type": "object"
                 }

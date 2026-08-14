@@ -16,6 +16,11 @@ def verify_android() -> None:
     manifest = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text()
     require("android.permission.CAMERA" in manifest, "Android CAMERA permission is missing.")
     require("android.permission.INTERNET" in manifest, "Android INTERNET permission is missing.")
+    require(
+        "android.permission.WRITE_EXTERNAL_STORAGE" in manifest
+        and 'android:maxSdkVersion="28"' in manifest,
+        "Android legacy gallery permission must be limited to API 28 and below.",
+    )
     require('android:usesCleartextTraffic="false"' in manifest, "Android cleartext traffic must be disabled.")
     require('android:allowBackup="false"' in manifest, "Android application backup must be disabled.")
     require('android:label="MelaninTruth"' in manifest, "Android application label is incorrect.")
@@ -23,7 +28,10 @@ def verify_android() -> None:
     gradle = (ROOT / "android/app/build.gradle.kts").read_text()
     require('applicationId = "com.hakilixlabs.melanintruth"' in gradle, "Android application ID is incorrect.")
     require('namespace = "com.hakilixlabs.melanintruth"' in gradle, "Android namespace is incorrect.")
-    require("minSdk = 23" in gradle, "Android minSdk must be 23 or higher.")
+    require(
+        "minSdk = flutter.minSdkVersion" in gradle,
+        "Android minSdk must follow the supported Flutter platform baseline.",
+    )
     require('signingConfigs.getByName("debug")' not in gradle, "Android release must never use debug signing.")
     require("isMinifyEnabled = true" in gradle, "Android release code shrinking must be enabled.")
     require("isShrinkResources = true" in gradle, "Android release resource shrinking must be enabled.")
@@ -39,6 +47,10 @@ def verify_ios() -> None:
 
     require(info.get("CFBundleDisplayName") == "MelaninTruth", "iOS display name is incorrect.")
     require(bool(info.get("NSCameraUsageDescription")), "iOS camera usage description is missing.")
+    require(
+        bool(info.get("NSPhotoLibraryAddUsageDescription")),
+        "iOS add-only Photos usage description is missing.",
+    )
     ats = info.get("NSAppTransportSecurity", {})
     require(ats.get("NSAllowsArbitraryLoads") is False, "iOS arbitrary network loads must be disabled.")
     require(info.get("ITSAppUsesNonExemptEncryption") is False, "iOS export-compliance declaration is missing.")
@@ -72,6 +84,10 @@ def verify_native_workflow() -> None:
     require(
         "group: mobile-native-ci-${{ github.ref }}" in workflow,
         "Native CI must cancel stale runs for the same PR or branch.",
+    )
+    require(
+        "--timeout 10m --no-pub --reporter expanded" in workflow,
+        "Android device smoke tests must use the bounded ten-minute Flutter test timeout.",
     )
 
 

@@ -8,6 +8,7 @@ import 'constants.dart';
 import 'capture.dart';
 import 'controller.dart';
 import 'gateway.dart';
+import 'gallery.dart';
 import 'models.dart';
 
 class MelaninTruthApp extends StatelessWidget {
@@ -15,10 +16,12 @@ class MelaninTruthApp extends StatelessWidget {
     super.key,
     this.gateway = const LocalPreviewGateway(),
     this.captureSource = const PreviewCaptureSource(),
+    this.captureGallery = const UnavailableCaptureGallery(),
   });
 
   final MelaninTruthGateway gateway;
   final CaptureSource captureSource;
+  final CaptureGallery captureGallery;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +29,7 @@ class MelaninTruthApp extends StatelessWidget {
       overrides: [
         gatewayProvider.overrideWithValue(gateway),
         captureSourceProvider.overrideWithValue(captureSource),
+        captureGalleryProvider.overrideWithValue(captureGallery),
       ],
       child: const _AppView(),
     );
@@ -671,6 +675,35 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
               'This capture is below the professional 4K threshold.',
               textAlign: TextAlign.center,
             ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const Key('save_capture'),
+            onPressed: state.savingCapture
+                ? null
+                : controller.saveCapturedImage,
+            icon: state.savingCapture
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    state.captureSaved
+                        ? Icons.check_circle_outline
+                        : Icons.save_alt_outlined,
+                  ),
+            label: Text(
+              state.savingCapture
+                  ? 'Saving to device...'
+                  : state.captureSaved
+                  ? 'Saved to MelaninTruth album'
+                  : 'Save original to device',
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Optional: saves this full-resolution, unfiltered capture to Photos/Pictures. The app never saves sensitive images automatically.',
+            textAlign: TextAlign.center,
+          ),
         ],
         const SizedBox(height: 18),
         Text('Capture guidance', style: Theme.of(context).textTheme.titleLarge),

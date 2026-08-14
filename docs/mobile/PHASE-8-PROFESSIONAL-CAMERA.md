@@ -27,6 +27,10 @@ introduce a web capture path.
     the upload.
 13. Existing capture-quality, consent, analysis, privacy, and no-beautification
     controls continue unchanged.
+14. After capture, the user may explicitly select **Save original to device**.
+    This stores the full-resolution image in a `MelaninTruth` device album at
+    maximum quality. Saving is never automatic and does not apply a filter,
+    colour adjustment, smoothing, resizing, or identity change.
 
 ## Image-integrity rules
 

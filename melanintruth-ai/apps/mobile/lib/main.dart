@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'src/app.dart';
 import 'src/capture.dart';
 import 'src/environment.dart';
+import 'src/gallery.dart';
 
 export 'src/app.dart' show MelaninTruthApp;
 export 'src/gateway.dart' show LocalPreviewGateway, MelaninTruthGateway;
@@ -11,10 +12,17 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     final captureSource = ProfessionalCameraCaptureSource();
+    final captureGallery = SystemCaptureGallery();
     final gateway = MobileEnvironment.fromCompileTime().createGateway(
       captureSource: captureSource,
     );
-    runApp(MelaninTruthApp(gateway: gateway, captureSource: captureSource));
+    runApp(
+      MelaninTruthApp(
+        gateway: gateway,
+        captureSource: captureSource,
+        captureGallery: captureGallery,
+      ),
+    );
   } on ConfigurationException catch (error) {
     runApp(_ConfigurationFailureApp(message: error.message));
   }

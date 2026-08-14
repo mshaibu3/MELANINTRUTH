@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'capture.dart';
+import 'gallery.dart';
 import 'gateway.dart';
 import 'models.dart';
 
@@ -14,6 +15,10 @@ final captureSourceProvider = Provider<CaptureSource>(
   (ref) => const PreviewCaptureSource(),
 );
 
+final captureGalleryProvider = Provider<CaptureGallery>(
+  (ref) => const UnavailableCaptureGallery(),
+);
+
 final mobileControllerProvider =
     NotifierProvider<MobileController, MobileState>(MobileController.new);
 
@@ -23,6 +28,7 @@ class MobileController extends Notifier<MobileState> {
 
   MelaninTruthGateway get _gateway => ref.read(gatewayProvider);
   CaptureSource get _captureSource => ref.read(captureSourceProvider);
+  CaptureGallery get _captureGallery => ref.read(captureGalleryProvider);
 
   @override
   MobileState build() {
@@ -145,10 +151,43 @@ class MobileController extends Notifier<MobileState> {
         is4k: metadata?.isAtLeast4K ?? false,
       ),
       clearError: true,
+      captureSaved: false,
       notice: metadata == null
           ? 'Image captured. Resolution metadata was unavailable.'
           : 'Captured ${metadata.width}×${metadata.height} image (${(image.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB).',
     );
+  }
+
+  Future<void> saveCapturedImage() async {
+    final image = _capturedImage;
+    if (image == null) {
+      state = state.copyWith(
+        error: 'Take a picture before saving it to the phone.',
+      );
+      return;
+    }
+    if (state.savingCapture) return;
+    state = state.copyWith(
+      savingCapture: true,
+      clearError: true,
+      clearNotice: true,
+    );
+    try {
+      final saved = await _captureGallery.saveOriginal(image);
+      state = state.copyWith(
+        savingCapture: false,
+        captureSaved: true,
+        notice:
+            '${saved.fileName} was saved to the $captureAlbumName album without filters or appearance changes.',
+      );
+    } on CaptureSaveException catch (error) {
+      state = state.copyWith(savingCapture: false, error: error.message);
+    } on Object {
+      state = state.copyWith(
+        savingCapture: false,
+        error: 'The picture could not be saved safely. Try again.',
+      );
+    }
   }
 
   void setCaptureError(String message) {
@@ -220,6 +259,7 @@ class MobileController extends Notifier<MobileState> {
     state = state.copyWith(
       stage: MobileStage.capture,
       clearAssessment: true,
+      captureSaved: false,
       clearError: true,
     );
   }

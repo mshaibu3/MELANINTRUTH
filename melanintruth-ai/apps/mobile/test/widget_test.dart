@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melanintruth_mobile/main.dart';
+import 'package:melanintruth_mobile/src/capture.dart';
+import 'package:melanintruth_mobile/src/gallery.dart';
+
+class _WidgetCaptureGallery implements CaptureGallery {
+  @override
+  Future<SavedCapture> saveOriginal(CapturedImage image) async =>
+      const SavedCapture(fileName: 'MelaninTruth_widget.jpg');
+}
 
 Future<void> _tapKey(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
@@ -34,7 +42,9 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(900, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(const MelaninTruthApp());
+    await tester.pumpWidget(
+      MelaninTruthApp(captureGallery: _WidgetCaptureGallery()),
+    );
     await tester.pumpAndSettle();
 
     await _tapKey(tester, 'welcome_continue');
@@ -63,6 +73,14 @@ void main() {
 
     await _tapKey(tester, 'start_capture');
     expect(find.text('Capture guidance'), findsOneWidget);
+
+    await _tapKey(tester, 'take_picture');
+    expect(find.byKey(const Key('save_capture')), findsOneWidget);
+    await _tapKey(tester, 'save_capture');
+    expect(
+      find.textContaining('saved to the MelaninTruth album'),
+      findsOneWidget,
+    );
 
     await _tapKey(tester, 'assess_capture');
     expect(find.text('Acceptable'), findsOneWidget);

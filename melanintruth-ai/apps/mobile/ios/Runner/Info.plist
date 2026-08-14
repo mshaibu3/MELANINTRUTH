@@ -35,6 +35,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>MelaninTruth uses the camera only after consent to capture an image for governed visible-appearance analysis.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>MelaninTruth saves an unfiltered capture to Photos only when you explicitly choose Save original to device.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

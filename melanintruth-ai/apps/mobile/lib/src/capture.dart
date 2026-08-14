@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'capture_framing.dart';
 import 'lighting.dart';
 import 'person_detection.dart';
 
@@ -51,6 +52,10 @@ class CaptureMetadata {
     required this.lensDirection,
     required this.resolutionPreset,
     required this.capturedAt,
+    this.aspectRatio = 'original',
+    this.cropApplied = false,
+    this.sourceWidth,
+    this.sourceHeight,
   });
 
   final int width;
@@ -59,6 +64,10 @@ class CaptureMetadata {
   final String lensDirection;
   final String resolutionPreset;
   final DateTime capturedAt;
+  final String aspectRatio;
+  final bool cropApplied;
+  final int? sourceWidth;
+  final int? sourceHeight;
 
   bool get isAtLeast4K =>
       _longSide(width, height) >= professionalCaptureMinimumWidth &&
@@ -72,6 +81,10 @@ class CaptureMetadata {
     'resolution_preset': resolutionPreset,
     'captured_at': capturedAt.toUtc().toIso8601String(),
     'is_at_least_4k': isAtLeast4K,
+    'aspect_ratio': aspectRatio,
+    'crop_applied': cropApplied,
+    if (sourceWidth != null) 'source_width': sourceWidth!,
+    if (sourceHeight != null) 'source_height': sourceHeight!,
   };
 }
 
@@ -87,11 +100,13 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
   ProfessionalCameraCaptureSource({
     this.preferredLens = CameraLensDirection.back,
     this.require4k = true,
+    CaptureAspect initialAspect = CaptureAspect.fourThree,
     CameraDeviceLoader? cameraLoader,
     PersonRegionDetector Function()? personDetectorFactory,
   }) : _cameraLoader = cameraLoader ?? availableCameras,
        _personDetectorFactory =
            personDetectorFactory ?? OnDevicePersonRegionDetector.new,
+       _captureAspect = initialAspect,
        _activeLens = preferredLens;
 
   final CameraLensDirection preferredLens;
@@ -99,6 +114,7 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
   final CameraDeviceLoader _cameraLoader;
   final PersonRegionDetector Function() _personDetectorFactory;
   CameraLensDirection _activeLens;
+  CaptureAspect _captureAspect;
   CameraController? _controller;
   PersonRegionDetector? _personDetector;
   PersonMeteringRegion? _manualPersonRegion;
@@ -122,8 +138,14 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
   double get minExposureOffset => _minExposureOffset;
   double get maxExposureOffset => _maxExposureOffset;
   double get currentExposureOffset => _currentExposureOffset;
+  CaptureAspect get captureAspect => _captureAspect;
   Widget? get previewWidget =>
       isInitialized ? CameraPreview(_controller!) : null;
+
+  void setCaptureAspect(CaptureAspect aspect) {
+    _captureAspect = aspect;
+    _manualPersonRegion = null;
+  }
 
   Future<void> initialize() async {
     if (isInitialized) return;
@@ -282,39 +304,50 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
           await _startLightingAnalysis(controller);
         }
       }
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) {
+      final originalBytes = await file.readAsBytes();
+      if (originalBytes.isEmpty) {
         throw const CaptureException('The camera returned an empty image.');
       }
-      if (bytes.lengthInBytes > maxCaptureBytes) {
+      final contentType = _contentType(file.name);
+      late final FramedCapture framed;
+      try {
+        framed = await frameCapture(
+          bytes: originalBytes,
+          contentType: contentType,
+          aspect: _captureAspect,
+        );
+      } on FormatException catch (error) {
+        throw CaptureException(error.message);
+      }
+      if (framed.bytes.lengthInBytes > maxCaptureBytes) {
         throw const CaptureException(
           'The 4K capture exceeds the secure 25 MB upload limit.',
         );
       }
-      final dimensions = parseImageDimensions(bytes);
-      if (dimensions == null) {
-        throw const CaptureException(
-          'The camera returned an unreadable JPEG or PNG image.',
-        );
-      }
       final metadata = CaptureMetadata(
-        width: dimensions.width,
-        height: dimensions.height,
+        width: framed.width,
+        height: framed.height,
         cameraName: controller.description.name,
         lensDirection: controller.description.lensDirection.name,
         resolutionPreset: ResolutionPreset.max.name,
         capturedAt: DateTime.now().toUtc(),
+        aspectRatio: _captureAspect.metadataValue,
+        cropApplied: framed.cropApplied,
+        sourceWidth: framed.sourceWidth,
+        sourceHeight: framed.sourceHeight,
       );
       if (require4k && !metadata.isAtLeast4K) {
         throw CaptureException(
-          'This device returned ${dimensions.width}×${dimensions.height}. '
-          'A professional capture requires at least 3840×2160 (4K).',
+          'The ${_captureAspect.label} crop returned '
+          '${framed.width}×${framed.height}. A professional capture requires '
+          'at least 3840×2160 equivalent detail. Choose another ratio or use '
+          'a higher-resolution rear camera.',
         );
       }
       return CapturedImage(
-        bytes: bytes,
-        contentType: _contentType(file.name),
-        fileName: file.name,
+        bytes: framed.bytes,
+        contentType: contentType,
+        fileName: _framedFileName(file.name, _captureAspect),
         metadata: metadata,
       );
     } on CaptureException {
@@ -449,9 +482,17 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     final requested = assessment.suggestedExposureEv
         .clamp(_minExposureOffset, _maxExposureOffset)
         .toDouble();
-    final smoothed = (_currentExposureOffset * 0.65 + requested * 0.35)
-        .clamp(_minExposureOffset, _maxExposureOffset)
-        .toDouble();
+    final response = switch (assessment.condition) {
+      CameraLightingCondition.harshLight => 0.60,
+      CameraLightingCondition.backlit => 0.42,
+      CameraLightingCondition.lowLight => 0.38,
+      CameraLightingCondition.balanced => 0.28,
+      CameraLightingCondition.measuring => 0.20,
+    };
+    final smoothed =
+        (_currentExposureOffset * (1 - response) + requested * response)
+            .clamp(_minExposureOffset, _maxExposureOffset)
+            .toDouble();
     if ((smoothed - _currentExposureOffset).abs() < 0.08) return;
     _lastExposureAt = now;
     try {
@@ -468,6 +509,13 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
     throw const CaptureException(
       'Only JPEG and PNG camera captures are supported.',
     );
+  }
+
+  String _framedFileName(String name, CaptureAspect aspect) {
+    final dot = name.lastIndexOf('.');
+    final suffix = aspect == CaptureAspect.fourThree ? '4x3' : '9x16';
+    if (dot <= 0) return '${name}_$suffix.jpg';
+    return '${name.substring(0, dot)}_$suffix${name.substring(dot)}';
   }
 
   String _cameraExceptionMessage(CameraException error) {

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'constants.dart';
 import 'capture.dart';
+import 'capture_framing.dart';
 import 'controller.dart';
 import 'gateway.dart';
 import 'gallery.dart';
@@ -513,6 +514,15 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
     }
   }
 
+  void _setCaptureAspect(CaptureAspect aspect) {
+    final source = _source;
+    if (source is! ProfessionalCameraCaptureSource || _capturing) return;
+    source.setCaptureAspect(aspect);
+    setState(() {
+      _focusPoint = null;
+    });
+  }
+
   Future<void> _switchCamera() async {
     final source = _source;
     if (source is! ProfessionalCameraCaptureSource || _capturing) return;
@@ -533,23 +543,16 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
     }
   }
 
-  Future<void> _focusCamera(
-    TapDownDetails details,
-    BoxConstraints constraints,
-  ) async {
+  Future<void> _focusCamera(Offset sensorPoint, Offset visualPoint) async {
     final source = _source;
     if (source is! ProfessionalCameraCaptureSource ||
         !source.isInitialized ||
         _capturing) {
       return;
     }
-    final point = Offset(
-      details.localPosition.dx / constraints.maxWidth,
-      details.localPosition.dy / constraints.maxHeight,
-    );
-    setState(() => _focusPoint = details.localPosition);
+    setState(() => _focusPoint = visualPoint);
     try {
-      await source.focusAndMeter(point);
+      await source.focusAndMeter(sensorPoint);
       if (mounted) {
         ref.read(mobileControllerProvider.notifier).clearCaptureError();
       }
@@ -579,130 +582,173 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
       final camera = source.controller;
       if (preview != null && camera != null && camera.value.aspectRatio > 0) {
         final personRegion = _lighting.sample.personRegion;
+        final portrait =
+            MediaQuery.orientationOf(context) == Orientation.portrait;
+        final frameRatio = source.captureAspect.ratioForOrientation(
+          portrait: portrait,
+        );
+        final nativeSize = camera.value.previewSize;
+        final nativeWidth = portrait
+            ? (nativeSize?.height ?? 1.0)
+            : (nativeSize?.width ?? 1.0);
+        final nativeHeight = portrait
+            ? (nativeSize?.width ?? 1.0)
+            : (nativeSize?.height ?? 1.0);
         return AspectRatio(
-          aspectRatio: camera.value.aspectRatio,
+          aspectRatio: frameRatio,
           child: LayoutBuilder(
-            builder: (context, constraints) => GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (details) =>
-                  unawaited(_focusCamera(details, constraints)),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: preview,
+            builder: (context, constraints) {
+              final geometry = PreviewCoverGeometry.calculate(
+                viewportWidth: constraints.maxWidth,
+                viewportHeight: constraints.maxHeight,
+                sourceWidth: nativeWidth,
+                sourceHeight: nativeHeight,
+              );
+
+              Offset sensorPoint(Offset local) => Offset(
+                geometry.sensorX(local.dx),
+                geometry.sensorY(local.dy),
+              );
+
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (details) => unawaited(
+                  _focusCamera(
+                    sensorPoint(details.localPosition),
+                    details.localPosition,
                   ),
-                  if (_focusPoint != null)
-                    Positioned(
-                      left: _focusPoint!.dx - 18,
-                      top: _focusPoint!.dy - 18,
-                      child: IgnorePointer(
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.amber, width: 2),
-                            borderRadius: BorderRadius.circular(6),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned(
+                            left: geometry.offsetX,
+                            top: geometry.offsetY,
+                            width: geometry.renderedWidth,
+                            height: geometry.renderedHeight,
+                            child: preview,
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  if (personRegion != null)
-                    Positioned(
-                      left:
-                          (personRegion.previewLeft ?? personRegion.left) *
-                          constraints.maxWidth,
-                      top:
-                          (personRegion.previewTop ?? personRegion.top) *
-                          constraints.maxHeight,
-                      width:
-                          ((personRegion.previewRight ?? personRegion.right) -
-                              (personRegion.previewLeft ?? personRegion.left)) *
-                          constraints.maxWidth,
-                      height:
-                          ((personRegion.previewBottom ?? personRegion.bottom) -
-                              (personRegion.previewTop ?? personRegion.top)) *
-                          constraints.maxHeight,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: Colors.lightGreenAccent,
-                              width: 2.5,
+                    if (_focusPoint != null)
+                      Positioned(
+                        left: _focusPoint!.dx - 18,
+                        top: _focusPoint!.dy - 18,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Colors.amber, width: 2),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                            borderRadius: BorderRadius.circular(18),
                           ),
                         ),
                       ),
-                    )
-                  else
-                    Align(
-                      alignment: const Alignment(0, -0.05),
-                      child: IgnorePointer(
-                        child: FractionallySizedBox(
-                          widthFactor: 0.56,
-                          heightFactor: 0.72,
+                    if (personRegion != null)
+                      Positioned(
+                        left: geometry.viewportX(
+                          personRegion.previewLeft ?? personRegion.left,
+                        ),
+                        top: geometry.viewportY(
+                          personRegion.previewTop ?? personRegion.top,
+                        ),
+                        width:
+                            ((personRegion.previewRight ?? personRegion.right) -
+                                (personRegion.previewLeft ??
+                                    personRegion.left)) *
+                            geometry.renderedWidth,
+                        height:
+                            ((personRegion.previewBottom ??
+                                    personRegion.bottom) -
+                                (personRegion.previewTop ?? personRegion.top)) *
+                            geometry.renderedHeight,
+                        child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               border: Border.all(
-                                color: Colors.white70,
-                                width: 1.5,
+                                color: Colors.lightGreenAccent,
+                                width: 2.5,
                               ),
-                              borderRadius: BorderRadius.circular(120),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Align(
+                        alignment: const Alignment(0, -0.05),
+                        child: IgnorePointer(
+                          child: FractionallySizedBox(
+                            widthFactor: 0.56,
+                            heightFactor: 0.72,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Colors.white70,
+                                  width: 1.5,
+                                ),
+                                borderRadius: BorderRadius.circular(120),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      left: 12,
+                      top: 10,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _lightingColor(_lighting.condition),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Text(
+                            personRegion == null
+                                ? _lighting.label
+                                : '${personRegion.label} • ${_lighting.label}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  Positioned(
-                    left: 12,
-                    top: 10,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: _lightingColor(_lighting.condition),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
+                    Positioned(
+                      left: 12,
+                      bottom: 10,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: Color(0x99000000),
+                          borderRadius: BorderRadius.all(Radius.circular(10)),
                         ),
-                        child: Text(
-                          personRegion == null
-                              ? _lighting.label
-                              : '${personRegion.label} • ${_lighting.label}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Text(
+                            '${source.captureAspect.label} • ${personRegion == null ? 'Tap the person to meter' : 'AI person meter active'} • Flash off • ${source.currentExposureOffset >= 0 ? '+' : ''}${source.currentExposureOffset.toStringAsFixed(1)} EV',
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 12,
-                    bottom: 10,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        color: Color(0x99000000),
-                        borderRadius: BorderRadius.all(Radius.circular(10)),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        child: Text(
-                          '${personRegion == null ? 'Tap the person to meter' : 'AI person meter active'} • Flash off • ${source.currentExposureOffset >= 0 ? '+' : ''}${source.currentExposureOffset.toStringAsFixed(1)} EV',
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              );
+            },
           ),
         );
       }
@@ -771,6 +817,37 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
         ),
         if (_source is ProfessionalCameraCaptureSource) ...[
           const SizedBox(height: 8),
+          Semantics(
+            label: 'Photo aspect ratio',
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              children: CaptureAspect.values
+                  .map(
+                    (aspect) => ChoiceChip(
+                      key: Key(
+                        aspect == CaptureAspect.fourThree
+                            ? 'aspect_4_3'
+                            : 'aspect_9_16',
+                      ),
+                      label: Text(aspect.label),
+                      selected:
+                          (_source! as ProfessionalCameraCaptureSource)
+                              .captureAspect ==
+                          aspect,
+                      onSelected: _initializing || _capturing
+                          ? null
+                          : (_) => _setCaptureAspect(aspect),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          const Text(
+            'Maximum-resolution capture with a geometric crop only. No skin-tone, texture, or facial changes.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('switch_camera'),
             onPressed: _initializing || _capturing ? null : _switchCamera,
@@ -828,7 +905,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _lighting.label,
+                    '${_lighting.environmentLabel} • ${_lighting.label}',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
@@ -842,7 +919,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                     const SizedBox(height: 4),
                     Text(
                       _lighting.sample.personDetected
-                          ? 'Person light ${(_lighting.sample.personLuma! * 100).round()}% • person shadows ${(_lighting.sample.personShadowFraction! * 100).round()}% • scene light ${(_lighting.sample.averageLuma * 100).round()}%'
+                          ? 'Person light ${(_lighting.sample.personLuma! * 100).round()}% • person shadows ${(_lighting.sample.personShadowFraction! * 100).round()}% • person range ${((_lighting.sample.personDynamicRange ?? 0) * 100).round()}% • scene light ${(_lighting.sample.averageLuma * 100).round()}%'
                           : 'Centre light ${(_lighting.sample.centerLuma * 100).round()}% • shadows ${(_lighting.sample.shadowFraction * 100).round()}% • clipped highlights ${(_lighting.sample.highlightFraction * 100).round()}%',
                     ),
                   ],

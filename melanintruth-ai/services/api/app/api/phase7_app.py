@@ -41,6 +41,27 @@ class Phase7ApiApplication(ApiApplication):
         if long_side < 3840 or short_side < 2160:
             raise ValidationError("professional capture must be at least 3840x2160")
 
+        aspect = payload.get("aspect_ratio")
+        if aspect is not None and aspect not in {"original", "4:3", "9:16"}:
+            raise ValidationError("capture aspect ratio must be original, 4:3, or 9:16")
+        if aspect in {"4:3", "9:16"}:
+            actual_ratio = long_side / short_side
+            target_ratio = 4 / 3 if aspect == "4:3" else 16 / 9
+            if abs(actual_ratio - target_ratio) > 0.01:
+                raise ValidationError("capture dimensions do not match the declared aspect ratio")
+
+        if payload.get("crop_applied") is True:
+            source_width = payload.get("source_width")
+            source_height = payload.get("source_height")
+            if source_width is None or source_height is None:
+                raise ValidationError("cropped capture requires source dimensions")
+            try:
+                source_pixels = int(source_width) * int(source_height)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError("source dimensions must be integers") from exc
+            if source_pixels < int(width) * int(height):
+                raise ValidationError("crop source cannot contain fewer pixels than output")
+
     def upload_request(
         self,
         access_token: str,

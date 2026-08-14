@@ -86,6 +86,21 @@ records no recoverable detail, the app asks for softer light or repositioning
 instead of hallucinating colour. See
 `docs/mobile/PHASE-11-PERSON-AWARE-METERING.md` for the full boundary.
 
+## Professional framing and difficult light
+
+The native camera offers 4:3 and 9:16 composition. It captures at maximum
+native resolution, maps focus/person metering through the cropped preview, and
+applies only the matching geometric crop to the encoded still. The output is
+never upscaled and receives no colour, skin-tone, texture, facial or generative
+edit.
+
+Dynamic-range-aware person metering evaluates luminance percentiles separately
+for the scene and detected person. It protects highlights in direct sun,
+identifies mixed sun/shadow and strong backlight, preserves detailed open shade
+without lifting deep skin toward middle grey, and increases exposure in a dark
+room only when contrast and shadow evidence show that sensor detail is being
+lost. See `docs/mobile/PHASE-12-ASPECT-DYNAMIC-RANGE.md`.
+
 The `mobile-native-ci` workflow also builds unsigned Android and iOS release artifacts and runs the consent/accessibility smoke test on an Android emulator. Native jobs have explicit time limits, and newer runs cancel older runs for the same branch so an emulator fault cannot occupy a runner indefinitely.
 
 ## Android signing

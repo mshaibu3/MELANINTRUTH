@@ -157,3 +157,21 @@ metering exposure:
 Phase 11 does not claim recovery of colour or detail that the sensor did not
 record. Physical-device evidence across deep skin, dark furniture, bright
 screens, windows, direct sun and low neutral light remains required.
+
+## Phase 12 — aspect framing and dynamic-range-aware capture
+
+Phase 12 adds real 4:3 and 9:16 camera composition while retaining the
+maximum-resolution native still as the crop source. Framing is geometric only;
+no skin-tone, colour, texture, facial, or generative edit is permitted. Crop
+metadata records source and output dimensions, and professional capture still
+fails closed below the 4K detail threshold rather than upscaling.
+
+Person-aware acquisition now measures scene and person-region luminance
+percentiles to distinguish direct sunlight, mixed sun/shadow, strong
+backlight, detailed open shade and true dark-room detail loss. Highlight
+protection responds faster than shadow lifting, while backlight compensation
+is capped to avoid destroying the bright part of the scene.
+
+Phase 12 remains bounded by the phone sensor. It does not claim HDR fusion or
+recovery of clipped highlights, crushed shadows, or colour never recorded by
+the device.

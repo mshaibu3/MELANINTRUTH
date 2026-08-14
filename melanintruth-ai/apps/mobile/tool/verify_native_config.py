@@ -71,6 +71,7 @@ def verify_release_gateway() -> None:
 
 def verify_adaptive_camera() -> None:
     capture = (ROOT / "lib/src/capture.dart").read_text()
+    framing = (ROOT / "lib/src/capture_framing.dart").read_text()
     lighting = (ROOT / "lib/src/lighting.dart").read_text()
     person_detection = (ROOT / "lib/src/person_detection.dart").read_text()
     app = (ROOT / "lib/src/app.dart").read_text()
@@ -102,6 +103,26 @@ def verify_adaptive_camera() -> None:
     require(
         "personShadowFraction" in lighting and "personContrast" in lighting,
         "Person-region detail evidence is missing from lighting analysis.",
+    )
+    require(
+        "CaptureAspect.fourThree" in framing
+        and "CaptureAspect.nineSixteen" in framing
+        and "copyCrop" in framing
+        and "adjustColor" not in framing
+        and "gaussianBlur" not in framing,
+        "Safe 4:3 and 9:16 geometric framing is incomplete or includes a prohibited colour/beauty operation.",
+    )
+    require(
+        "aspect_4_3" in app and "aspect_9_16" in app,
+        "The professional camera aspect-ratio controls are missing.",
+    )
+    require(
+        "sceneP98" in lighting
+        and "personP98" in lighting
+        and "mixedSunAndShade" in lighting
+        and "openShade" in lighting
+        and "darkRoom" in lighting,
+        "Dynamic-range-aware sun, shade, and dark-room analysis is incomplete.",
     )
 
 

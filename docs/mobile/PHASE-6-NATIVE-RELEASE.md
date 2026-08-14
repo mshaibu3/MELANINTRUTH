@@ -7,7 +7,7 @@ Phase 6 converts the Phase 5 Flutter package into committed Android and iOS proj
 Both platforms use the production identity `com.hakilixlabs.melanintruth`.
 
 * Android minimum SDK: 23.
-* iOS minimum deployment target: 13.0.
+* iOS minimum deployment target: 15.5 for the Phase 11 on-device ML Kit person-localization dependency.
 * Android application backups and cleartext traffic are disabled.
 * iOS arbitrary network loads are disabled.
 * Camera use is declared explicitly on both platforms.

@@ -70,6 +70,22 @@ light still requires soft neutral illumination, and clipped direct sun still
 requires repositioning because detail the sensor never records cannot be
 recovered responsibly.
 
+## Person-aware metering near dark objects
+
+The native camera now runs bundled ML Kit face detection with pose-landmark
+fallback. A confident face, head or upper-body region is sampled separately
+from dark furniture, clothing and the room. Native focus and exposure follow
+that human region, while shadow loss and local contrast—not darkness alone—
+decide whether compensation is needed. Tapping a person overrides automatic
+selection in multi-person or difficult scenes.
+
+This is person localization, not recognition. It does not infer identity,
+race, ethnicity, age or biological melanin, and it never stores or uploads
+preview frames, face boxes, pose landmarks or metering regions. If the sensor
+records no recoverable detail, the app asks for softer light or repositioning
+instead of hallucinating colour. See
+`docs/mobile/PHASE-11-PERSON-AWARE-METERING.md` for the full boundary.
+
 The `mobile-native-ci` workflow also builds unsigned Android and iOS release artifacts and runs the consent/accessibility smoke test on an Android emulator. Native jobs have explicit time limits, and newer runs cancel older runs for the same branch so an emulator fault cannot occupy a runner indefinitely.
 
 ## Android signing

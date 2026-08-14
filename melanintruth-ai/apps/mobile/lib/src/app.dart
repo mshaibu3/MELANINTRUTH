@@ -578,6 +578,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
       final preview = source.previewWidget;
       final camera = source.controller;
       if (preview != null && camera != null && camera.value.aspectRatio > 0) {
+        final personRegion = _lighting.sample.personRegion;
         return AspectRatio(
           aspectRatio: camera.value.aspectRatio,
           child: LayoutBuilder(
@@ -607,24 +608,53 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                         ),
                       ),
                     ),
-                  Align(
-                    alignment: const Alignment(0, -0.05),
-                    child: IgnorePointer(
-                      child: FractionallySizedBox(
-                        widthFactor: 0.56,
-                        heightFactor: 0.72,
+                  if (personRegion != null)
+                    Positioned(
+                      left:
+                          (personRegion.previewLeft ?? personRegion.left) *
+                          constraints.maxWidth,
+                      top:
+                          (personRegion.previewTop ?? personRegion.top) *
+                          constraints.maxHeight,
+                      width:
+                          ((personRegion.previewRight ?? personRegion.right) -
+                              (personRegion.previewLeft ?? personRegion.left)) *
+                          constraints.maxWidth,
+                      height:
+                          ((personRegion.previewBottom ?? personRegion.bottom) -
+                              (personRegion.previewTop ?? personRegion.top)) *
+                          constraints.maxHeight,
+                      child: IgnorePointer(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: Colors.white70,
-                              width: 1.5,
+                              color: Colors.lightGreenAccent,
+                              width: 2.5,
                             ),
-                            borderRadius: BorderRadius.circular(120),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Align(
+                      alignment: const Alignment(0, -0.05),
+                      child: IgnorePointer(
+                        child: FractionallySizedBox(
+                          widthFactor: 0.56,
+                          heightFactor: 0.72,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Colors.white70,
+                                width: 1.5,
+                              ),
+                              borderRadius: BorderRadius.circular(120),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                   Positioned(
                     left: 12,
                     top: 10,
@@ -639,7 +669,9 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                           vertical: 6,
                         ),
                         child: Text(
-                          _lighting.label,
+                          personRegion == null
+                              ? _lighting.label
+                              : '${personRegion.label} • ${_lighting.label}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
@@ -662,7 +694,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                           vertical: 6,
                         ),
                         child: Text(
-                          'Tap to meter • Flash off • ${source.currentExposureOffset >= 0 ? '+' : ''}${source.currentExposureOffset.toStringAsFixed(1)} EV',
+                          '${personRegion == null ? 'Tap the person to meter' : 'AI person meter active'} • Flash off • ${source.currentExposureOffset >= 0 ? '+' : ''}${source.currentExposureOffset.toStringAsFixed(1)} EV',
                           style: const TextStyle(color: Colors.white),
                         ),
                       ),
@@ -759,9 +791,9 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
             onChanged: _initializing || _capturing
                 ? null
                 : (value) => unawaited(_setAdaptiveExposure(value)),
-            title: const Text('Adaptive centre-weighted exposure'),
+            title: const Text('AI person-aware exposure'),
             subtitle: const Text(
-              'Meters the person in the guide and adjusts only sensor exposure. It does not infer race or modify the saved image.',
+              'On-device face and body landmarks separate a person from dark furniture, then adjust only sensor exposure. No identity or race is inferred.',
             ),
           ),
           if (!(_source! as ProfessionalCameraCaptureSource).adaptiveExposure &&
@@ -809,7 +841,9 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Centre light ${(_lighting.sample.centerLuma * 100).round()}% • shadows ${(_lighting.sample.shadowFraction * 100).round()}% • clipped highlights ${(_lighting.sample.highlightFraction * 100).round()}%',
+                      _lighting.sample.personDetected
+                          ? 'Person light ${(_lighting.sample.personLuma! * 100).round()}% • person shadows ${(_lighting.sample.personShadowFraction! * 100).round()}% • scene light ${(_lighting.sample.averageLuma * 100).round()}%'
+                          : 'Centre light ${(_lighting.sample.centerLuma * 100).round()}% • shadows ${(_lighting.sample.shadowFraction * 100).round()}% • clipped highlights ${(_lighting.sample.highlightFraction * 100).round()}%',
                     ),
                   ],
                 ],

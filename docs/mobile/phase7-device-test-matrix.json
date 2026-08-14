@@ -58,7 +58,7 @@
     },
     {
       "profile": "minimum-supported-iphone",
-      "minimum_os": "13.0",
+      "minimum_os": "15.5",
       "form_factor": "phone",
       "required_scenarios": [
         "install_and_launch",

@@ -58,7 +58,7 @@ def verify_ios() -> None:
     project = (ROOT / "ios/Runner.xcodeproj/project.pbxproj").read_text()
     require("com.hakilixlabs.melanintruth" in project, "iOS bundle identifier is incorrect.")
     targets = [float(value) for value in re.findall(r"IPHONEOS_DEPLOYMENT_TARGET = ([0-9.]+);", project)]
-    require(targets and min(targets) >= 13.0, "iOS deployment target must be 13.0 or higher.")
+    require(targets and min(targets) >= 15.5, "On-device ML Kit requires iOS 15.5 or higher.")
 
 
 def verify_release_gateway() -> None:
@@ -72,10 +72,13 @@ def verify_release_gateway() -> None:
 def verify_adaptive_camera() -> None:
     capture = (ROOT / "lib/src/capture.dart").read_text()
     lighting = (ROOT / "lib/src/lighting.dart").read_text()
+    person_detection = (ROOT / "lib/src/person_detection.dart").read_text()
     app = (ROOT / "lib/src/app.dart").read_text()
     require(
-        "ImageFormatGroup.yuv420" in capture and "startImageStream" in capture,
-        "Native luminance streaming is missing from the professional camera.",
+        "ImageFormatGroup.nv21" in capture
+        and "ImageFormatGroup.bgra8888" in capture
+        and "startImageStream" in capture,
+        "ML Kit-compatible native image streaming is missing from the professional camera.",
     )
     require(
         "setExposurePoint" in capture and "setExposureOffset" in capture,
@@ -87,8 +90,18 @@ def verify_adaptive_camera() -> None:
         "Low-light detection must require whole-scene shadow evidence.",
     )
     require(
-        "Adaptive centre-weighted exposure" in app,
-        "Adaptive native exposure controls are missing from the mobile UI.",
+        "AI person-aware exposure" in app,
+        "Person-aware native exposure controls are missing from the mobile UI.",
+    )
+    require(
+        "FaceDetector" in person_detection
+        and "PoseDetector" in person_detection
+        and "race/ethnicity inference" in person_detection,
+        "On-device person localization or its no-inference boundary is missing.",
+    )
+    require(
+        "personShadowFraction" in lighting and "personContrast" in lighting,
+        "Person-region detail evidence is missing from lighting analysis.",
     )
 
 

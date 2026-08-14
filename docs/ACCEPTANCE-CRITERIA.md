@@ -207,3 +207,28 @@ Phase 11 is accepted only when:
 * native Android and unsigned iOS builds pass on the same commit; and
 * physical-device results are not claimed until the deep-skin/dark-object test
   matrix is completed on representative Android and iPhone hardware.
+
+## Phase 12 aspect and dynamic-range acceptance criteria
+
+Phase 12 is accepted only when:
+
+* the native camera visibly offers 4:3 and 9:16 composition;
+* tap-to-meter and person-region overlays remain aligned after preview crop;
+* the selected ratio is applied to the encoded image with a geometric crop
+  only, and source/output dimensions plus crop status are recorded;
+* the framed output remains at least 4K equivalent or fails closed without
+  upscaling;
+* no framing path adjusts skin tone, brightness, colour, saturation, contrast,
+  texture, facial structure, or identity;
+* person and scene 10th, 50th, 90th and 98th luminance percentiles inform
+  direct-sun, mixed sun/shadow, backlight, open-shade and dark-room decisions;
+* direct sun protects person-region highlights with bounded negative EV;
+* detailed open shade does not cause deep skin to be lifted toward middle grey;
+* dark-room compensation requires lost person-region shadow and contrast
+  evidence rather than darkness alone;
+* tests cover exact aspect output, retained pixel colour and every new lighting
+  environment;
+* Flutter analysis, mobile tests, native configuration, Android/iOS release
+  builds and the Android device smoke test pass; and
+* real-device sunlight/shade quality is not claimed until the physical-device
+  matrix records the exact build and representative scenes.

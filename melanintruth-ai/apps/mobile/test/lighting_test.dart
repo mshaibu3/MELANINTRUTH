@@ -12,6 +12,14 @@ LightingSample _sample({
   double? personShadows,
   double? personHighlights,
   double? personContrast,
+  double? sceneP10,
+  double? sceneP50,
+  double? sceneP90,
+  double? sceneP98,
+  double? personP10,
+  double? personP50,
+  double? personP90,
+  double? personP98,
 }) => LightingSample(
   averageLuma: average,
   centerLuma: center,
@@ -23,6 +31,14 @@ LightingSample _sample({
   personShadowFraction: personShadows,
   personHighlightFraction: personHighlights,
   personContrast: personContrast,
+  sceneP10: sceneP10,
+  sceneP50: sceneP50,
+  sceneP90: sceneP90,
+  sceneP98: sceneP98,
+  personP10: personP10,
+  personP50: personP50,
+  personP90: personP90,
+  personP98: personP98,
 );
 
 const _person = PersonMeteringRegion(
@@ -156,5 +172,103 @@ void main() {
 
     expect(result.condition, CameraLightingCondition.backlit);
     expect(result.guidance, contains('bright screen'));
+  });
+
+  test('protects person highlights in direct sunlight', () {
+    final result = assessLightingSample(
+      _sample(
+        average: 0.71,
+        center: 0.66,
+        highlights: 0.20,
+        personRegion: _person,
+        personLuma: 0.62,
+        personShadows: 0.08,
+        personHighlights: 0.22,
+        personContrast: 0.55,
+        personP10: 0.24,
+        personP50: 0.62,
+        personP90: 0.91,
+        personP98: 0.99,
+      ),
+    );
+
+    expect(result.condition, CameraLightingCondition.harshLight);
+    expect(result.environment, CameraLightEnvironment.directSun);
+    expect(result.suggestedExposureEv, lessThan(0));
+    expect(result.guidance, contains('Highlight protection'));
+  });
+
+  test('recognises mixed sunlight and deep facial shadow', () {
+    final result = assessLightingSample(
+      _sample(
+        average: 0.58,
+        center: 0.44,
+        highlights: 0.14,
+        personRegion: _person,
+        personLuma: 0.41,
+        personShadows: 0.32,
+        personHighlights: 0.18,
+        personContrast: 0.86,
+        personP10: 0.05,
+        personP50: 0.38,
+        personP90: 0.91,
+        personP98: 0.99,
+      ),
+    );
+
+    expect(result.condition, CameraLightingCondition.harshLight);
+    expect(result.environment, CameraLightEnvironment.mixedSunAndShade);
+    expect(result.suggestedExposureEv, lessThan(0));
+  });
+
+  test(
+    'accepts detailed melanin-rich skin in open shade without lifting it',
+    () {
+      final result = assessLightingSample(
+        _sample(
+          average: 0.37,
+          center: 0.26,
+          shadows: 0.34,
+          highlights: 0.02,
+          personRegion: _person,
+          personLuma: 0.27,
+          personShadows: 0.38,
+          personHighlights: 0.01,
+          personContrast: 0.36,
+          personP10: 0.11,
+          personP50: 0.26,
+          personP90: 0.47,
+          personP98: 0.59,
+        ),
+      );
+
+      expect(result.condition, CameraLightingCondition.balanced);
+      expect(result.environment, CameraLightEnvironment.openShade);
+      expect(result.suggestedExposureEv, 0);
+      expect(result.guidance, contains('middle grey'));
+    },
+  );
+
+  test('dark room compensation requires evidence of lost person detail', () {
+    final result = assessLightingSample(
+      _sample(
+        average: 0.14,
+        center: 0.08,
+        shadows: 0.81,
+        personRegion: _person,
+        personLuma: 0.075,
+        personShadows: 0.88,
+        personHighlights: 0,
+        personContrast: 0.06,
+        personP10: 0.01,
+        personP50: 0.07,
+        personP90: 0.12,
+        personP98: 0.16,
+      ),
+    );
+
+    expect(result.condition, CameraLightingCondition.lowLight);
+    expect(result.environment, CameraLightEnvironment.darkRoom);
+    expect(result.suggestedExposureEv, inInclusiveRange(0.25, 0.8));
   });
 }

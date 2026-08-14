@@ -372,6 +372,18 @@
       },
       "UploadCompleteRequest": {
         "properties": {
+          "aspect_ratio": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aspect Ratio"
+          },
           "camera_name": {
             "anyOf": [
               {
@@ -408,6 +420,17 @@
             ],
             "title": "Content Type",
             "type": "string"
+          },
+          "crop_applied": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Applied"
           },
           "height": {
             "anyOf": [
@@ -469,6 +492,32 @@
             "title": "Size Bytes",
             "type": "integer"
           },
+          "source_height": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Height"
+          },
+          "source_width": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Width"
+          },
           "upload_id": {
             "maxLength": 128,
             "minLength": 8,
@@ -501,6 +550,18 @@
       },
       "UploadRequest": {
         "properties": {
+          "aspect_ratio": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aspect Ratio"
+          },
           "camera_name": {
             "anyOf": [
               {
@@ -537,6 +598,17 @@
             ],
             "title": "Content Type",
             "type": "string"
+          },
+          "crop_applied": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Applied"
           },
           "height": {
             "anyOf": [
@@ -591,6 +663,32 @@
             "maximum": 26214400.0,
             "title": "Size Bytes",
             "type": "integer"
+          },
+          "source_height": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Height"
+          },
+          "source_width": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Width"
           },
           "width": {
             "anyOf": [

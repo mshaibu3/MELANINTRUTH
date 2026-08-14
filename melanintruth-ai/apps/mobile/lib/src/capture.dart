@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
+
+import 'lighting.dart';
 
 /// A 4K JPEG can exceed 10 MB. The client and API use the same 25 MB ceiling.
 const maxCaptureBytes = 25 * 1024 * 1024;
@@ -91,10 +94,25 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
   final CameraDeviceLoader _cameraLoader;
   CameraLensDirection _activeLens;
   CameraController? _controller;
+  final ValueNotifier<CameraLightingAssessment> lighting = ValueNotifier(
+    CameraLightingAssessment.measuring,
+  );
+  bool _adaptiveExposure = true;
+  bool _analysingFrame = false;
+  DateTime _lastFrameAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastExposureAt = DateTime.fromMillisecondsSinceEpoch(0);
+  int _streamGeneration = 0;
+  double _minExposureOffset = -1;
+  double _maxExposureOffset = 1;
+  double _currentExposureOffset = 0;
 
   CameraController? get controller => _controller;
   bool get isInitialized => _controller?.value.isInitialized ?? false;
   CameraLensDirection get activeLens => _activeLens;
+  bool get adaptiveExposure => _adaptiveExposure;
+  double get minExposureOffset => _minExposureOffset;
+  double get maxExposureOffset => _maxExposureOffset;
+  double get currentExposureOffset => _currentExposureOffset;
   Widget? get previewWidget =>
       isInitialized ? CameraPreview(_controller!) : null;
 
@@ -112,7 +130,7 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
       selected,
       ResolutionPreset.max,
       enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.jpeg,
+      imageFormatGroup: ImageFormatGroup.yuv420,
     );
     await _controller?.dispose();
     _controller = controller;
@@ -122,6 +140,8 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
       // capture therefore fails closed if the native camera cannot guarantee
       // that flash is disabled.
       await controller.setFlashMode(FlashMode.off);
+      await _configureMetering(controller);
+      await _startLightingAnalysis(controller);
     } on CameraException catch (error) {
       _controller = null;
       await controller.dispose();
@@ -157,12 +177,45 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
       normalizedPoint.dx.clamp(0.0, 1.0).toDouble(),
       normalizedPoint.dy.clamp(0.0, 1.0).toDouble(),
     );
+    var metered = false;
     try {
       await controller.setFocusPoint(point);
+      metered = true;
+    } on CameraException {
+      // Some fixed-focus front cameras still support exposure metering.
+    }
+    try {
       await controller.setExposurePoint(point);
+      metered = true;
+    } on CameraException {
+      // Some cameras expose focus but not a separate metering point.
+    }
+    if (!metered) {
+      throw const CaptureException(
+        'Tap-to-focus and metering are unavailable on this camera. Automatic camera metering remains active.',
+      );
+    }
+  }
+
+  Future<void> setAdaptiveExposure(bool enabled) async {
+    _adaptiveExposure = enabled;
+    if (enabled) {
+      await _applyAdaptiveExposure(lighting.value);
+    }
+  }
+
+  Future<void> setExposureCompensation(double offset) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    _adaptiveExposure = false;
+    final target = offset
+        .clamp(_minExposureOffset, _maxExposureOffset)
+        .toDouble();
+    try {
+      _currentExposureOffset = await controller.setExposureOffset(target);
     } on CameraException {
       throw const CaptureException(
-        'Tap-to-focus is unavailable on this camera. You can still capture using automatic focus.',
+        'Manual exposure compensation is unavailable on this camera.',
       );
     }
   }
@@ -170,6 +223,16 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
   Future<void> dispose() async {
     final controller = _controller;
     _controller = null;
+    _streamGeneration++;
+    _analysingFrame = false;
+    lighting.value = CameraLightingAssessment.measuring;
+    if (controller?.value.isStreamingImages ?? false) {
+      try {
+        await controller?.stopImageStream();
+      } on CameraException {
+        // Disposal remains safe even when a platform has already stopped it.
+      }
+    }
     await controller?.dispose();
   }
 
@@ -182,7 +245,20 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
         throw const CaptureException('The camera is not ready. Try again.');
       }
       await controller.setFlashMode(FlashMode.off);
-      final file = await controller.takePicture();
+      final wasStreaming = controller.value.isStreamingImages;
+      if (wasStreaming) {
+        _streamGeneration++;
+        _analysingFrame = false;
+        await controller.stopImageStream();
+      }
+      XFile file;
+      try {
+        file = await controller.takePicture();
+      } finally {
+        if (wasStreaming && controller.value.isInitialized) {
+          await _startLightingAnalysis(controller);
+        }
+      }
       final bytes = await file.readAsBytes();
       if (bytes.isEmpty) {
         throw const CaptureException('The camera returned an empty image.');
@@ -226,6 +302,93 @@ class ProfessionalCameraCaptureSource implements CaptureSource {
       throw const CaptureException(
         'Camera capture failed. Check camera permission and try again.',
       );
+    }
+  }
+
+  Future<void> _configureMetering(CameraController controller) async {
+    try {
+      await controller.setExposureMode(ExposureMode.auto);
+    } on CameraException {
+      // Fixed exposure mode can still expose an offset control.
+    }
+    try {
+      await controller.setFocusMode(FocusMode.auto);
+    } on CameraException {
+      // Fixed-focus cameras can still use centre-weighted exposure.
+    }
+    try {
+      await controller.setExposurePoint(const Offset(0.5, 0.45));
+    } on CameraException {
+      // The platform's default metering region remains in effect.
+    }
+    try {
+      final nativeMin = await controller.getMinExposureOffset();
+      final nativeMax = await controller.getMaxExposureOffset();
+      _minExposureOffset = nativeMin.clamp(-1.0, 1.5).toDouble();
+      _maxExposureOffset = nativeMax.clamp(-1.0, 1.5).toDouble();
+      _currentExposureOffset = await controller.setExposureOffset(0);
+    } on CameraException {
+      _minExposureOffset = -1;
+      _maxExposureOffset = 1;
+      _currentExposureOffset = 0;
+    }
+  }
+
+  Future<void> _startLightingAnalysis(CameraController controller) async {
+    if (controller.value.isStreamingImages || !controller.value.isInitialized) {
+      return;
+    }
+    try {
+      final generation = ++_streamGeneration;
+      await controller.startImageStream((image) {
+        final now = DateTime.now();
+        if (_analysingFrame ||
+            now.difference(_lastFrameAt) < const Duration(milliseconds: 450)) {
+          return;
+        }
+        _lastFrameAt = now;
+        unawaited(_analyseFrame(image, generation));
+      });
+    } on CameraException {
+      lighting.value = CameraLightingAssessment.measuring;
+    }
+  }
+
+  Future<void> _analyseFrame(CameraImage image, int generation) async {
+    if (generation != _streamGeneration) return;
+    _analysingFrame = true;
+    try {
+      final assessment = assessCameraImage(image);
+      if (generation != _streamGeneration) return;
+      lighting.value = assessment;
+      if (_adaptiveExposure) await _applyAdaptiveExposure(assessment);
+    } finally {
+      if (generation == _streamGeneration) _analysingFrame = false;
+    }
+  }
+
+  Future<void> _applyAdaptiveExposure(
+    CameraLightingAssessment assessment,
+  ) async {
+    final controller = _controller;
+    final now = DateTime.now();
+    if (controller == null ||
+        !controller.value.isInitialized ||
+        now.difference(_lastExposureAt) < const Duration(milliseconds: 900)) {
+      return;
+    }
+    final requested = assessment.suggestedExposureEv
+        .clamp(_minExposureOffset, _maxExposureOffset)
+        .toDouble();
+    final smoothed = (_currentExposureOffset * 0.65 + requested * 0.35)
+        .clamp(_minExposureOffset, _maxExposureOffset)
+        .toDouble();
+    if ((smoothed - _currentExposureOffset).abs() < 0.08) return;
+    _lastExposureAt = now;
+    try {
+      _currentExposureOffset = await controller.setExposureOffset(smoothed);
+    } on CameraException {
+      // The guidance remains useful on fixed-exposure cameras.
     }
   }
 

@@ -9,6 +9,7 @@ import 'capture.dart';
 import 'controller.dart';
 import 'gateway.dart';
 import 'gallery.dart';
+import 'lighting.dart';
 import 'models.dart';
 
 class MelaninTruthApp extends StatelessWidget {
@@ -421,12 +422,24 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
   bool _initializing = false;
   bool _capturing = false;
   Offset? _focusPoint;
+  CameraLightingAssessment _lighting = CameraLightingAssessment.measuring;
 
   @override
   void initState() {
     super.initState();
     _source = ref.read(captureSourceProvider);
+    final source = _source;
+    if (source is ProfessionalCameraCaptureSource) {
+      _lighting = source.lighting.value;
+      source.lighting.addListener(_onLightingChanged);
+    }
     _initialiseCamera();
+  }
+
+  void _onLightingChanged() {
+    final source = _source;
+    if (!mounted || source is! ProfessionalCameraCaptureSource) return;
+    setState(() => _lighting = source.lighting.value);
   }
 
   Future<void> _initialiseCamera() async {
@@ -453,7 +466,12 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
     try {
       final image = await source.capture();
       if (!mounted) return;
-      ref.read(mobileControllerProvider.notifier).registerCapturedImage(image);
+      final controller = ref.read(mobileControllerProvider.notifier);
+      if (source is ProfessionalCameraCaptureSource &&
+          _lighting.condition != CameraLightingCondition.measuring) {
+        controller.updateNativeLighting(_lighting);
+      }
+      controller.registerCapturedImage(image);
     } on CaptureException catch (error) {
       if (mounted) {
         ref
@@ -462,6 +480,36 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
       }
     } finally {
       if (mounted) setState(() => _capturing = false);
+    }
+  }
+
+  Future<void> _setAdaptiveExposure(bool enabled) async {
+    final source = _source;
+    if (source is! ProfessionalCameraCaptureSource || _capturing) return;
+    try {
+      await source.setAdaptiveExposure(enabled);
+      if (mounted) setState(() {});
+    } on CaptureException catch (error) {
+      if (mounted) {
+        ref
+            .read(mobileControllerProvider.notifier)
+            .setCaptureError(error.message);
+      }
+    }
+  }
+
+  Future<void> _setExposureCompensation(double value) async {
+    final source = _source;
+    if (source is! ProfessionalCameraCaptureSource || _capturing) return;
+    try {
+      await source.setExposureCompensation(value);
+      if (mounted) setState(() {});
+    } on CaptureException catch (error) {
+      if (mounted) {
+        ref
+            .read(mobileControllerProvider.notifier)
+            .setCaptureError(error.message);
+      }
     }
   }
 
@@ -518,6 +566,7 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
   void dispose() {
     final source = _source;
     if (source is ProfessionalCameraCaptureSource) {
+      source.lighting.removeListener(_onLightingChanged);
       unawaited(source.dispose());
     }
     super.dispose();
@@ -558,22 +607,63 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                         ),
                       ),
                     ),
-                  const Positioned(
+                  Align(
+                    alignment: const Alignment(0, -0.05),
+                    child: IgnorePointer(
+                      child: FractionallySizedBox(
+                        widthFactor: 0.56,
+                        heightFactor: 0.72,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Colors.white70,
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(120),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
                     left: 12,
-                    bottom: 10,
+                    top: 10,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Color(0x99000000),
-                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                        color: _lightingColor(_lighting.condition),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Padding(
-                        padding: EdgeInsets.symmetric(
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 6,
                         ),
                         child: Text(
-                          'Tap to focus • Flash off',
-                          style: TextStyle(color: Colors.white),
+                          _lighting.label,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 12,
+                    bottom: 10,
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: Color(0x99000000),
+                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          'Tap to meter • Flash off • ${source.currentExposureOffset >= 0 ? '+' : ''}${source.currentExposureOffset.toStringAsFixed(1)} EV',
+                          style: const TextStyle(color: Colors.white),
                         ),
                       ),
                     ),
@@ -660,6 +750,72 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
                   : 'Use rear camera',
             ),
           ),
+          const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            key: const Key('adaptive_exposure'),
+            contentPadding: EdgeInsets.zero,
+            value:
+                (_source! as ProfessionalCameraCaptureSource).adaptiveExposure,
+            onChanged: _initializing || _capturing
+                ? null
+                : (value) => unawaited(_setAdaptiveExposure(value)),
+            title: const Text('Adaptive centre-weighted exposure'),
+            subtitle: const Text(
+              'Meters the person in the guide and adjusts only sensor exposure. It does not infer race or modify the saved image.',
+            ),
+          ),
+          if (!(_source! as ProfessionalCameraCaptureSource).adaptiveExposure &&
+              (_source! as ProfessionalCameraCaptureSource).maxExposureOffset >
+                  (_source! as ProfessionalCameraCaptureSource)
+                      .minExposureOffset) ...[
+            Text(
+              'Manual exposure: ${(_source! as ProfessionalCameraCaptureSource).currentExposureOffset >= 0 ? '+' : ''}${(_source! as ProfessionalCameraCaptureSource).currentExposureOffset.toStringAsFixed(1)} EV',
+            ),
+            Slider(
+              key: const Key('exposure_compensation'),
+              min: (_source! as ProfessionalCameraCaptureSource)
+                  .minExposureOffset,
+              max: (_source! as ProfessionalCameraCaptureSource)
+                  .maxExposureOffset,
+              value: (_source! as ProfessionalCameraCaptureSource)
+                  .currentExposureOffset
+                  .clamp(
+                    (_source! as ProfessionalCameraCaptureSource)
+                        .minExposureOffset,
+                    (_source! as ProfessionalCameraCaptureSource)
+                        .maxExposureOffset,
+                  ),
+              onChanged: (value) => unawaited(_setExposureCompensation(value)),
+            ),
+          ],
+          Card(
+            color: _lightingColor(_lighting.condition).withValues(alpha: 0.10),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _lighting.label,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(_lighting.guidance),
+                  if (_lighting.condition !=
+                      CameraLightingCondition.measuring) ...[
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: _lighting.sample.centerLuma.clamp(0.0, 1.0),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Centre light ${(_lighting.sample.centerLuma * 100).round()}% • shadows ${(_lighting.sample.shadowFraction * 100).round()}% • clipped highlights ${(_lighting.sample.highlightFraction * 100).round()}%',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
         if (state.captureSnapshot != null) ...[
           const SizedBox(height: 10),
@@ -721,14 +877,18 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
               'The live preview uses the native camera with flash disabled. The app requests the highest supported resolution, verifies the encoded dimensions, and never applies a beauty filter.',
         ),
         const SizedBox(height: 18),
-        Text('Lighting level: ${(state.brightness * 100).round()}%'),
-        Slider(
-          key: const Key('brightness_slider'),
-          value: state.brightness,
-          onChanged: controller.updateBrightness,
-          divisions: 20,
-          label: '${(state.brightness * 100).round()}%',
-        ),
+        if (_source is! ProfessionalCameraCaptureSource) ...[
+          Text(
+            'Preview-only lighting simulation: ${(state.brightness * 100).round()}%',
+          ),
+          Slider(
+            key: const Key('brightness_slider'),
+            value: state.brightness,
+            onChanged: controller.updateBrightness,
+            divisions: 20,
+            label: '${(state.brightness * 100).round()}%',
+          ),
+        ],
         Text('Device stability: ${(state.stability * 100).round()}%'),
         Slider(
           key: const Key('stability_slider'),
@@ -747,6 +907,15 @@ class _CaptureScreenState extends ConsumerState<_CaptureScreen> {
       ],
     );
   }
+
+  Color _lightingColor(CameraLightingCondition condition) =>
+      switch (condition) {
+        CameraLightingCondition.measuring => Colors.blueGrey,
+        CameraLightingCondition.balanced => Colors.green.shade700,
+        CameraLightingCondition.lowLight => Colors.deepPurple.shade700,
+        CameraLightingCondition.backlit => Colors.orange.shade800,
+        CameraLightingCondition.harshLight => Colors.red.shade700,
+      };
 }
 
 class _QualityScreen extends ConsumerWidget {

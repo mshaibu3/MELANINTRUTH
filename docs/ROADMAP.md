@@ -123,3 +123,20 @@ Phase 9 implementation acceptance means `store_delivery_controls_ready`. Public
 release remains an external state that requires protected credentials, passing
 physical-device evidence, authorised approvals, successful store delivery,
 store review and store approval.
+
+## Phase 10 — adaptive native lighting acquisition
+
+Phase 10 replaces the production camera's manual lighting simulation with live
+native-frame luminance measurement and conservative sensor metering:
+
+* centre-weighted exposure for the person in the capture guide;
+* low-light, backlight and clipped-highlight detection;
+* bounded and smoothed sensor exposure compensation;
+* tap-to-focus plus tap-to-meter;
+* an explicit manual exposure override within device-reported limits;
+* real-time capture guidance without race or ethnicity inference; and
+* no post-capture whitening, lightening, smoothing or identity alteration.
+
+Phase 10 cannot claim physical iPhone installation until a registered iPhone
+is installed from macOS/Xcode with protected Apple signing credentials and the
+result is recorded in the physical-device evidence matrix.
